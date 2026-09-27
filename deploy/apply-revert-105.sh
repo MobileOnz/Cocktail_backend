@@ -23,11 +23,14 @@ SQL_FILE="$(dirname "$0")/../src/main/resources/db/migration/V25__revert_to_orig
 STAMP=$(date +%Y%m%d_%H%M%S)
 
 say() { printf '  %s\n' "$*"; }
-remote() { ssh -o StrictHostKeyChecking=no -i "$KEY" "$HOST" "$@"; }
+# stdin 을 쓰지 않는 호출. -n 이 없으면 ssh 가 스크립트의 stdin 을 통째로 삼킨다.
+remote()      { ssh -n -o StrictHostKeyChecking=no -i "$KEY" "$HOST" "$@"; }
+# stdin 으로 SQL·목록을 흘려보내는 호출.
+remote_stdin() { ssh    -o StrictHostKeyChecking=no -i "$KEY" "$HOST" "$@"; }
 
 # ── 1. SSH ────────────────────────────────────────────────────────────────
 say "SSH 확인..."
-if ! ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 -i "$KEY" "$HOST" true 2>/dev/null; then
+if ! ssh -n -o StrictHostKeyChecking=no -o ConnectTimeout=8 -i "$KEY" "$HOST" true 2>/dev/null; then
   cat <<'MSG'
   ❌ SSH 안 됨.
 
@@ -63,12 +66,12 @@ say "이미지 $(wc -l < /tmp/onz_doomed_images_${STAMP}.txt | tr -d ' ')장"
 
 # ── 4. DB 적용 ────────────────────────────────────────────────────────────
 say "V25 적용 중..."
-remote "$PG psql $DB -v ON_ERROR_STOP=1" < "$SQL_FILE" 2>&1 \
+remote_stdin "$PG psql $DB -v ON_ERROR_STOP=1" < "$SQL_FILE" 2>&1 \
   | grep -E '^NOTICE|ERROR' | sed 's/^/    /'
 
 # ── 5. 이미지 파일 이동 (지우지 않고 보관) ────────────────────────────────
 say "이미지 파일 보관 중..."
-remote "OUT=/var/onz/uploads/_removed_revert105_${STAMP}; sudo mkdir -p \$OUT; \
+remote_stdin "OUT=/var/onz/uploads/_removed_revert105_${STAMP}; sudo mkdir -p \$OUT; \
         while read -r f; do [ -n \"\$f\" ] && [ -f /var/onz/uploads/cocktails/\$f ] && \
           sudo mv /var/onz/uploads/cocktails/\$f \$OUT/ || true; done; \
         echo \"보관 \$(sudo ls \$OUT | wc -l)장 → \$OUT\"" \
