@@ -92,6 +92,13 @@ public interface MagazineArticleRepository extends JpaRepository<MagazineArticle
             "GROUP BY t.name ORDER BY count(*) DESC, t.name ASC", nativeQuery = true)
     List<String> findPublishedTagNames();
 
+    @Query(value = "SELECT t.name FROM magazine_article_tag mat " +
+            "JOIN tag t ON t.id = mat.tag_id " +
+            "JOIN magazine_article m ON m.id = mat.article_id " +
+            "WHERE m.status = 'PUBLISHED' AND m.published_at IS NOT NULL AND m.category = :category " +
+            "GROUP BY t.name ORDER BY count(*) DESC, t.name ASC", nativeQuery = true)
+    List<String> findPublishedTagNamesByCategory(@Param("category") String category);
+
     @Modifying
     @Query(value = "DELETE FROM magazine_article_tag WHERE article_id = :articleId", nativeQuery = true)
     void clearTags(@Param("articleId") Long articleId);

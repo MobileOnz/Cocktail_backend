@@ -142,7 +142,16 @@ public class MagazineService {
     /** 목록 화면 태그 필터 칩. 실제로 글이 붙어 있는 태그만 내려간다. */
     @Transactional(readOnly = true)
     public List<String> tags() {
-        return repository.findPublishedTagNames();
+        return tags(null);
+    }
+
+    /** category 를 주면 그 카테고리 발행분에 붙은 태그만. 매거진 탭이 카테고리를 바꿀 때마다 다시 부른다. */
+    @Transactional(readOnly = true)
+    public List<String> tags(String category) {
+        if (category == null || category.isBlank() || "ALL".equalsIgnoreCase(category)) {
+            return repository.findPublishedTagNames();
+        }
+        return repository.findPublishedTagNamesByCategory(category.toUpperCase());
     }
 
     @Transactional(readOnly = true)
