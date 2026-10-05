@@ -1,5 +1,6 @@
 package com.application.domain.bar.controller;
 
+import com.application.domain.bar.dto.response.BarTagsDto;
 import com.application.common.auth.dto.oauth2Dto.CustomOAuth2User;
 import com.application.common.response.ResponseDto;
 import com.application.domain.bar.dto.response.BarDetailDto;
@@ -37,10 +38,18 @@ public class BarController {
             @RequestParam(required = false, defaultValue = "curated") String sort,
             @RequestParam(required = false, defaultValue = "30") Integer limit,
             @RequestParam(required = false) Double lat,
-            @RequestParam(required = false) Double lng) {
+            @RequestParam(required = false) Double lng,
+            @RequestParam(required = false) String mood,
+            @RequestParam(required = false) String style) {
 
         return ResponseEntity.ok(
-                ResponseDto.onSuccess("바 목록 조회 성공", barService.getBars(sort, limit, lat, lng)));
+                ResponseDto.onSuccess("바 목록 조회 성공", barService.getBars(sort, limit, lat, lng, mood, style)));
+    }
+
+    @Operation(summary = "무드·스타일 태그", description = "바 탭 칩 재료. 영업 중인 바에 붙은 태그만, 많이 쓰인 순")
+    @GetMapping("/moods")
+    public ResponseEntity<ResponseDto<BarTagsDto>> moods() {
+        return ResponseEntity.ok(ResponseDto.onSuccess("바 태그 조회 성공", barService.tags()));
     }
 
     @Operation(summary = "주변 바", description = "bounding-box 선필터 + Haversine 정렬. PostGIS 미사용")
@@ -49,10 +58,12 @@ public class BarController {
             @RequestParam Double lat,
             @RequestParam Double lng,
             @RequestParam(required = false, defaultValue = "3000") Double radiusM,
-            @RequestParam(required = false, defaultValue = "30") Integer limit) {
+            @RequestParam(required = false, defaultValue = "30") Integer limit,
+            @RequestParam(required = false) String mood,
+            @RequestParam(required = false) String style) {
 
         return ResponseEntity.ok(
-                ResponseDto.onSuccess("주변 바 조회 성공", barService.nearby(lat, lng, radiusM, limit)));
+                ResponseDto.onSuccess("주변 바 조회 성공", barService.nearby(lat, lng, radiusM, limit, mood, style)));
     }
 
     @Operation(summary = "바 상세", description = "로그인 시 isVisited 반영")

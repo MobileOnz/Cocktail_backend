@@ -27,16 +27,36 @@ public record BarDetailDto(
         Map<String, String> hours,
         String status,
         List<SignatureCocktailDto> signatureCocktails,
-        boolean isVisited
+        boolean isVisited,
+        // ── 프로필 (#149) ──
+        List<String> moods,
+        List<String> styles,
+        String tagline,
+        String priceBand,
+        boolean isPartner,
+        Integer openedYear,
+        String heritage,
+        String signature,
+        Boolean soloFriendly,
+        String seating,
+        String bartender,
+        List<RelatedArticleDto> relatedArticles
 ) {
-    public static BarDetailDto of(Bar bar, List<SignatureCocktailDto> signatures, boolean isVisited) {
+    public static BarDetailDto of(Bar bar, List<SignatureCocktailDto> signatures, boolean isVisited,
+                                  List<RelatedArticleDto> relatedArticles) {
         return new BarDetailDto(
                 bar.getId(), bar.getSlug(), bar.getNameKo(), bar.getNameEn(),
                 bar.getAddress(), bar.getLat(), bar.getLng(), bar.getPhone(),
                 bar.getDescription(), bar.getHeroImage(), bar.getHours(), bar.getStatus(),
-                signatures, isVisited
+                signatures, isVisited,
+                bar.getMoods(), bar.getStyles(), bar.getTagline(), bar.getPriceBand(), bar.isPartner(),
+                bar.getOpenedYear(), bar.getHeritage(), bar.getSignature(), bar.getSoloFriendly(),
+                bar.getSeating(), bar.getBartender(), relatedArticles
         );
     }
+
+    /** 이 바를 bar_card 블록으로 다룬 매거진 글. FE: `relatedArticles: {id,title,thumbnail,categoryLabel}[]` */
+    public record RelatedArticleDto(Long id, String title, String thumbnail, String categoryLabel) {}
 
     /** FE: `signatureCocktails: Array<{ id: number; name: string; image: string | null }>` */
     public record SignatureCocktailDto(Long id, String name, String image) {}

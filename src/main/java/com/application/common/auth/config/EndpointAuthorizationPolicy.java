@@ -114,6 +114,7 @@ public final class EndpointAuthorizationPolicy {
             // 바 조회 — 로그인 시 isVisited/가격 게이팅 반영(OPTIONAL 필수. PUBLIC이면 로그인 개인화 깨짐)
             "^/api/v2/bars$",
             "^/api/v2/bars/nearby$",
+            "^/api/v2/bars/moods$",                     // 무드·스타일 칩 (#149)
             "^/api/v2/bars/[a-z0-9-]+$",
             "^/api/v2/bars/[a-z0-9-]+/menu$"            // X-Onz-Bar-Session 유무로 가격 게이팅
     );

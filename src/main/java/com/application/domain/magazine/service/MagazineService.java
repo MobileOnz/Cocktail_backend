@@ -81,6 +81,24 @@ public class MagazineService {
         return new MagazineFeedResponse(pageRows.stream().map(this::toCard).toList(), nextCursor);
     }
 
+    /** 홈 피드용: GUIDE 를 뺀 모든 발행분. 커서 규칙은 list 와 같다. */
+    @Transactional(readOnly = true)
+    public MagazineFeedResponse listExceptGuide(String cursor, Integer size) {
+        int limit = (size == null) ? DEFAULT_SIZE : Math.min(Math.max(size, 1), MAX_SIZE);
+        Pageable page = PageRequest.of(0, limit + 1);
+        List<MagazineArticle> rows;
+        if (cursor == null || cursor.isBlank()) {
+            rows = repository.findFirstPageExceptGuide(page);
+        } else {
+            Cursor c = decodeCursor(cursor);
+            rows = repository.findNextPageExceptGuide(c.at(), c.id(), page);
+        }
+        boolean hasMore = rows.size() > limit;
+        List<MagazineArticle> pageRows = hasMore ? rows.subList(0, limit) : rows;
+        String nextCursor = hasMore ? encodeCursor(pageRows.get(pageRows.size() - 1)) : null;
+        return new MagazineFeedResponse(pageRows.stream().map(this::toCard).toList(), nextCursor);
+    }
+
     private List<MagazineArticle> nextPage(String category, String cursor, Pageable page) {
         Cursor c = decodeCursor(cursor);
         return repository.findNextPage(PUBLISHED, category, c.at(), c.id(), page);

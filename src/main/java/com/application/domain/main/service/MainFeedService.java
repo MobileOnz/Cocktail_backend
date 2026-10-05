@@ -23,7 +23,7 @@ import java.util.List;
  * 메인 첫 화면 합성 (T-09). hero(개인화 추천) + feed(뉴스/가이드 인터리브)를 왕복 1회로 제공.
  * 인터리브 규칙: 뉴스 {@value #NEWS_PER_GUIDE}개마다 가이드 카드 1개 삽입.
  *
- * '뉴스' 카드는 magazine_article(STORY) 에서 읽는다. 앱이 카드를 누르면 /api/v2/magazine/{id} 로 상세를 찾기 때문에,
+ * '뉴스' 카드는 magazine_article 의 GUIDE 를 뺀 발행분(STORY·BAR_STORY·BAR_PICK·NEWS)에서 읽는다. 앱이 카드를 누르면 /api/v2/magazine/{id} 로 상세를 찾기 때문에,
  * 목록과 상세가 같은 테이블을 봐야 id 가 맞는다. news 테이블에서 읽던 시절엔 어드민으로 새로 올린 글이
  * 목록엔 뜨고 상세는 "글을 불러오지 못했습니다"가 됐다(#147).
  */
@@ -34,7 +34,6 @@ public class MainFeedService {
     private static final int DEFAULT_SIZE = 20;
     private static final int MAX_SIZE = 40;
     private static final int NEWS_PER_GUIDE = 4;
-    private static final String STORY = "STORY";
 
     private final RecommendationService recommendationService;
     private final MagazineService magazineService;
@@ -54,7 +53,7 @@ public class MainFeedService {
 
         // ── feed: 뉴스 페이지 + 가이드 인터리브 ──
         int limit = (size == null || size <= 0) ? DEFAULT_SIZE : Math.min(size, MAX_SIZE);
-        MagazineFeedResponse stories = magazineService.list(STORY, cursor, limit);
+        MagazineFeedResponse stories = magazineService.listExceptGuide(cursor, limit);
 
         List<Object[]> guides = guideCards();
         List<FeedItem> feed = new ArrayList<>();
