@@ -3,20 +3,23 @@
 <body>
 <tbody th:fragment="rows" id="news-rows">
     <tr th:each="n : ${newsList}">
-        <td th:text="${n.id}">1</td>
-        <td th:text="${n.title}">제목</td>
-        <td th:text="${n.category}">TREND</td>
-        <td th:text="${n.published_at}">2026-07-10</td>
-        <td th:text="${n.view_count}">0</td>
+        <td><a th:href="@{/admin/news/{id}/edit(id=${n.id})}"><b th:text="${n.title}">제목</b></a></td>
+        <td><span th:text="${n.kind_label}">스토리</span><div class="muted" th:text="${n.subcategory}">소분류</div></td>
+        <td th:text="${n.author_name}">글쓴이</td>
         <td>
-            <a th:href="@{/admin/news/{id}/edit(id=${n.id})}"><button class="ghost">수정</button></a>
-            <button class="danger"
+            <span class="pill ok" th:if="${n.status == 'PUBLISHED'}">공개</span>
+            <span class="pill" th:unless="${n.status == 'PUBLISHED'}">임시저장</span>
+        </td>
+        <td class="num" th:text="${n.published_at != null} ? ${#temporals.format(n.published_at, 'yyyy.M.d HH:mm')} : ''">2026.11.1</td>
+        <td class="num" th:text="${n.view_count}">0</td>
+        <td>
+            <button class="danger small"
                     th:attr="hx-delete=@{/admin/news/{id}(id=${n.id})}"
                     hx-target="#news-rows" hx-swap="outerHTML"
-                    hx-confirm="이 뉴스를 삭제할까요?">삭제</button>
+                    hx-confirm="이 글을 지울까요? 되돌릴 수 없어요.">삭제</button>
         </td>
     </tr>
-    <tr th:if="${#lists.isEmpty(newsList)}"><td colspan="6" class="muted">등록된 뉴스가 없습니다.</td></tr>
+    <tr th:if="${#lists.isEmpty(newsList)}" class="empty-row"><td colspan="7">아직 올린 글이 없어요. 오른쪽 위 '새 글 쓰기'로 시작하세요.</td></tr>
 </tbody>
 </body>
 </html>

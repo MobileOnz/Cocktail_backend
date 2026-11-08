@@ -35,17 +35,33 @@ public class AdminStoryService {
     static final String STORY = "STORY";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /** 어드민이 쓸 수 있는 글 종류 → 화면 라벨. 앱 매거진 탭의 분류와 같다. */
+    public static final Map<String, String> KINDS = new java.util.LinkedHashMap<>();
+    static {
+        KINDS.put("STORY", "스토리");
+        KINDS.put("GUIDE", "가이드");
+        KINDS.put("BAR_PICK", "바 탐방기");
+        KINDS.put("BAR_STORY", "바텐더 노트 (작가 연재)");
+        KINDS.put("NEWS", "뉴스");
+    }
+
     private final MagazineArticleRepository repository;
+    private final com.application.domain.bar.repository.BarRepository barRepository;
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> list() {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (MagazineArticle a : repository.findAll(Sort.by(Sort.Direction.DESC, "publishedAt", "id"))) {
-            if (!STORY.equals(a.getCategory())) continue;
+            if (!KINDS.containsKey(a.getCategory())) continue;
             Map<String, Object> row = new HashMap<>();
             row.put("id", a.getId());
             row.put("title", a.getTitle());
             row.put("category", NewsCategory.codeOf(a.getSubcategory()));
+            row.put("kind", a.getCategory());
+            row.put("kind_label", KINDS.get(a.getCategory()));
+            row.put("subcategory", a.getSubcategory());
+            row.put("status", a.getStatus());
+            row.put("author_name", a.getAuthorName());
             row.put("view_count", a.getViewCount());
             row.put("published_at", a.getPublishedAt());
             rows.add(row);
@@ -65,6 +81,10 @@ public class AdminStoryService {
         m.put("source", a.getAuthorName());
         m.put("content", MarkdownBlocks.toMarkdown(a.getContent(), a.getHeroImage(), a.getImageCaption()));
         m.put("published_at", a.getPublishedAt());
+        m.put("kind", a.getCategory());
+        m.put("subcategory", a.getSubcategory());
+        m.put("author_bio", a.getAuthorBio());
+        m.put("status", a.getStatus());
         return m;
     }
 
@@ -90,6 +110,93 @@ public class AdminStoryService {
         a.setContent(keepSpecLinks(before, a.getContent()));
     }
 
+    /**
+     * 모든 종류의 글 생성 (비개발자용 폼). subcategory 는 앱 칩에 보이는 한국어 라벨 그대로.
+     * 본문 마크다운의 [[바:slug]] 줄은 바 카드가 되고, 그 바 페이지의 "관련 글"에 이 글이 뜬다.
+     */
+    @Transactional
+    public long createArticle(String kind, String subcategory, String title, String summary, String markdown,
+                              String authorName, String authorBio, LocalDateTime publishedAt, boolean publish) {
+        requireKind(kind);
+        MagazineArticle a = new MagazineArticle();
+        a.setSlug(kind.toLowerCase().replace('_', '-') + "-" + UUID.randomUUID().toString().substring(0, 12));
+        a.setCategory(kind);
+        a.setRefs("{}");
+        a.setCreatedAt(LocalDateTime.now());
+        applyArticle(a, subcategory, title, summary, markdown, authorName, authorBio, publishedAt, publish);
+        return repository.save(a).getId();
+    }
+
+    @Transactional
+    public void updateArticle(long id, String kind, String subcategory, String title, String summary, String markdown,
+                              String authorName, String authorBio, LocalDateTime publishedAt, boolean publish) {
+        requireKind(kind);
+        MagazineArticle a = find(id);
+        String before = a.getContent();
+        a.setCategory(kind);
+        applyArticle(a, subcategory, title, summary, markdown, authorName, authorBio, publishedAt, publish);
+        a.setContent(keepSpecLinks(before, a.getContent()));
+    }
+
+    /** 폼의 소분류 자동완성 재료: 종류별로 이미 쓰인 라벨. */
+    @Transactional(readOnly = true)
+    public Map<String, java.util.Set<String>> subcategorySuggestions() {
+        Map<String, java.util.Set<String>> out = new java.util.LinkedHashMap<>();
+        KINDS.keySet().forEach(k -> out.put(k, new java.util.TreeSet<>()));
+        for (MagazineArticle a : repository.findAll()) {
+            if (a.getSubcategory() != null && out.containsKey(a.getCategory())) {
+                out.get(a.getCategory()).add(a.getSubcategory());
+            }
+        }
+        return out;
+    }
+
+    private void applyArticle(MagazineArticle a, String subcategory, String title, String summary, String markdown,
+                              String authorName, String authorBio, LocalDateTime publishedAt, boolean publish) {
+        if (title == null || title.isBlank()) throw new IllegalArgumentException("제목을 입력해 주세요");
+        MarkdownBlocks.Result r = MarkdownBlocks.toBlocks(markdown);
+        a.setTitle(title.strip());
+        a.setDek(blankToNull(summary));
+        a.setSubcategory(blankToNull(subcategory));
+        a.setAuthorName(blankToNull(authorName));
+        a.setAuthorBio(blankToNull(authorBio));
+        a.setContent(fillBarCards(r.contentJson()));
+        a.setHeroImage(r.heroImage());
+        a.setCoverImage(r.heroImage());
+        a.setThumbnail(r.heroImage());
+        a.setImageCaption(r.heroCaption());
+        a.setWordCount(r.charCount());
+        a.setReadingTimeMin(Math.max(1, Math.round(r.charCount() / 500f)));
+        a.setPublishedAt(publishedAt);
+        a.setStatus(publish ? "PUBLISHED" : "DRAFT");
+        a.setUpdatedAt(LocalDateTime.now());
+    }
+
+    /** bar_card 블록에 바 이름·한 줄 소개·사진·동네를 채운다. 없는 slug 는 그대로 둔다(앱이 이름 없는 카드는 건너뛴다). */
+    private String fillBarCards(String contentJson) {
+        try {
+            ArrayNode blocks = (ArrayNode) MAPPER.readTree(contentJson);
+            for (JsonNode b : blocks) {
+                if (!"bar_card".equals(b.path("type").asText())) continue;
+                String slug = b.path("bar_slug").asText();
+                barRepository.findBySlugAndStatus(slug, "ACTIVE").ifPresent(bar -> {
+                    ObjectNode o = (ObjectNode) b;
+                    o.put("name", bar.getNameKo());
+                    o.put("tagline", bar.getTagline());
+                    o.put("image", bar.getHeroImage());
+                    o.put("area", bar.getArea());
+                });
+            }
+            return blocks.toString();
+        } catch (Exception e) {
+            return contentJson;
+        }
+    }
+
+    private static void requireKind(String kind) {
+        if (kind == null || !KINDS.containsKey(kind)) throw new IllegalArgumentException("글 종류를 골라 주세요");
+    }
+
     @Transactional
     public void delete(long id) {
         repository.delete(find(id));
@@ -97,7 +204,7 @@ public class AdminStoryService {
 
     private MagazineArticle find(long id) {
         return repository.findById(id)
-                .filter(a -> STORY.equals(a.getCategory()))
+                .filter(a -> KINDS.containsKey(a.getCategory()))
                 .orElseThrow(() -> new NoSuchElementException("글이 없습니다: " + id));
     }
 

@@ -33,7 +33,8 @@ public class AdminBarService {
 
     public List<Map<String, Object>> listBars() {
         return jdbc.queryForList(
-                "SELECT b.id, b.slug, b.name_ko, b.name_en, b.address, b.status, " +
+                "SELECT b.id, b.slug, b.name_ko, b.name_en, b.address, b.status, b.area, b.is_partner, b.hero_image, " +
+                "  (SELECT COUNT(*) FROM drink_log d WHERE d.bar_id = b.id AND d.status = 'VISIBLE') AS drink_count, " +
                 "  (SELECT COUNT(*) FROM bar_menu_item i WHERE i.bar_id = b.id) AS menu_count, " +
                 "  (SELECT COUNT(*) FROM bar_visit v WHERE v.bar_id = b.id) AS visit_count " +
                 "FROM bar b ORDER BY b.name_ko");
@@ -43,25 +44,121 @@ public class AdminBarService {
         return jdbc.queryForMap("SELECT * FROM bar WHERE id = ?", id);
     }
 
-    public long createBar(String slug, String nameKo, String nameEn, String address,
-                          double lat, double lng, String phone, String description,
-                          String heroImage, String status) {
-        return jdbc.queryForObject(
-                "INSERT INTO bar (slug, name_ko, name_en, address, lat, lng, phone, description, hero_image, status) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-                Long.class, slug, nameKo, blankToNull(nameEn), address, lat, lng,
-                blankToNull(phone), blankToNull(description), blankToNull(heroImage),
-                status == null || status.isBlank() ? "ACTIVE" : status);
+    /** 무드·스타일 기본 어휘. 폼은 이것 + 이미 쓰인 태그를 칩으로 보여준다 — 같은 뜻 다른 표기를 줄이려고. */
+    public static final List<String> MOOD_VOCAB = List.of(
+            "조용한 대화", "혼술", "데이트", "활기찬", "입문 환영", "음악", "단체", "늦은 밤", "특별한 날", "루프탑");
+    public static final List<String> STYLE_VOCAB = List.of(
+            "클래식", "시그니처", "하이볼", "위스키", "논알콜", "한식 재료", "트로피컬");
+
+    /** 바 프로필(#149 V26 + V28). 어드민 폼 한 장에서 받는다. */
+    public record BarForm(
+            String slug, String nameKo, String nameEn, String area, String address, Double lat, Double lng,
+            String phone, String tagline, String description, String heroImage, String status,
+            List<String> moods, List<String> styles, String priceBand, Boolean partner, Integer openedYear,
+            String heritage, String signature, Boolean soloFriendly, String seating, String bartender,
+            String notice, Double featuredWeight) {}
+
+    public List<String> moodChoices() {
+        return merge(MOOD_VOCAB, jdbc.queryForList(
+                "SELECT DISTINCT jsonb_array_elements_text(moods) FROM bar", String.class));
     }
 
-    public void updateBar(long id, String nameKo, String nameEn, String address,
-                          double lat, double lng, String phone, String description,
-                          String heroImage, String status) {
+    public List<String> styleChoices() {
+        return merge(STYLE_VOCAB, jdbc.queryForList(
+                "SELECT DISTINCT jsonb_array_elements_text(styles) FROM bar", String.class));
+    }
+
+    private static List<String> merge(List<String> base, List<String> used) {
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(base);
+        used.stream().filter(t -> t != null && !t.isBlank()).sorted().forEach(all::add);
+        return List.copyOf(all);
+    }
+
+    /** slug 를 비우면 영문 이름에서 만든다. 영문 이름도 없으면 bar-xxxxxx. */
+    public String resolveSlug(String slug, String nameEn) {
+        String s = blankToNull(slug);
+        if (s == null && nameEn != null) {
+            s = nameEn.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        }
+        if (s == null || s.isEmpty()) {
+            s = "bar-" + Long.toString(Math.abs(RANDOM.nextLong()), 36).substring(0, 6);
+        }
+        if (!s.matches("[a-z0-9-]{2,50}")) {
+            throw new IllegalArgumentException("주소용 이름(slug)은 영문 소문자·숫자·하이픈만 쓸 수 있어요: " + s);
+        }
+        Integer dup = jdbc.queryForObject("SELECT COUNT(*) FROM bar WHERE slug = ?", Integer.class, s);
+        if (dup != null && dup > 0) {
+            throw new IllegalArgumentException("이미 있는 주소용 이름이에요: " + s + " — 다른 이름을 적어 주세요");
+        }
+        return s;
+    }
+
+    @Transactional
+    public long createBar(BarForm f) {
+        validate(f);
+        String slug = resolveSlug(f.slug(), f.nameEn());
+        Long id = jdbc.queryForObject(
+                "INSERT INTO bar (slug, name_ko, name_en, address, lat, lng, phone, description, hero_image, status) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Long.class, slug, f.nameKo().strip(), blankToNull(f.nameEn()), f.address().strip(), f.lat(), f.lng(),
+                blankToNull(f.phone()), blankToNull(f.description()), blankToNull(f.heroImage()),
+                f.status() == null || f.status().isBlank() ? "ACTIVE" : f.status());
+        updateBar(id, f);
+        return id;
+    }
+
+    @Transactional
+    public void updateBar(long id, BarForm f) {
+        validate(f);
         jdbc.update(
-                "UPDATE bar SET name_ko=?, name_en=?, address=?, lat=?, lng=?, phone=?, description=?, " +
-                "hero_image=?, status=?, updated_at=now() WHERE id=?",
-                nameKo, blankToNull(nameEn), address, lat, lng, blankToNull(phone),
-                blankToNull(description), blankToNull(heroImage), status, id);
+                "UPDATE bar SET name_ko=?, name_en=?, address=?, lat=?, lng=?, phone=?, description=?, hero_image=?, " +
+                "status=?, area=?, tagline=?, moods=?::jsonb, styles=?::jsonb, price_band=?, is_partner=?, opened_year=?, " +
+                "heritage=?, signature=?, solo_friendly=?, seating=?, bartender=?, notice=?, featured_weight=?, " +
+                "updated_at=now() WHERE id=?",
+                f.nameKo().strip(), blankToNull(f.nameEn()), f.address().strip(), f.lat(), f.lng(), blankToNull(f.phone()),
+                blankToNull(f.description()), blankToNull(f.heroImage()),
+                f.status() == null || f.status().isBlank() ? "ACTIVE" : f.status(),
+                blankToNull(f.area()), blankToNull(f.tagline()), toJson(f.moods()), toJson(f.styles()),
+                blankToNull(f.priceBand()), Boolean.TRUE.equals(f.partner()), f.openedYear(),
+                blankToNull(f.heritage()), blankToNull(f.signature()), f.soloFriendly(), blankToNull(f.seating()),
+                blankToNull(f.bartender()), blankToNull(f.notice()),
+                f.featuredWeight() == null ? 0.0 : f.featuredWeight(), id);
+    }
+
+    /** 파트너(사장님)가 직접 고칠 수 있는 칸만. 이름·주소·노출 순서·파트너 여부는 운영팀만 바꾼다. */
+    @Transactional
+    public void updateByPartner(long id, String tagline, String description, String heroImage, String notice,
+                                String priceBand, String seating, String bartender, String signature,
+                                List<String> moods, String phone) {
+        jdbc.update(
+                "UPDATE bar SET tagline=?, description=?, hero_image=?, notice=?, price_band=?, seating=?, bartender=?, " +
+                "signature=?, moods=?::jsonb, phone=?, updated_at=now() WHERE id=?",
+                blankToNull(tagline), blankToNull(description), blankToNull(heroImage), blankToNull(notice),
+                blankToNull(priceBand), blankToNull(seating), blankToNull(bartender), blankToNull(signature),
+                toJson(moods), blankToNull(phone), id);
+    }
+
+    private static void validate(BarForm f) {
+        if (f.nameKo() == null || f.nameKo().isBlank()) throw new IllegalArgumentException("바 이름(한글)을 입력해 주세요");
+        if (f.address() == null || f.address().isBlank()) throw new IllegalArgumentException("주소를 입력해 주세요");
+        if (f.lat() == null || f.lng() == null || (f.lat() == 0 && f.lng() == 0)) {
+            throw new IllegalArgumentException("위치가 비어 있어요. '주소로 위치 찾기'를 눌러 주세요");
+        }
+        if (f.lat() < 33 || f.lat() > 39 || f.lng() < 124 || f.lng() > 132) {
+            throw new IllegalArgumentException("위치가 한국 밖이에요. 위도·경도를 확인해 주세요");
+        }
+        if (f.notice() != null && f.notice().length() > 300) throw new IllegalArgumentException("공지는 300자까지 쓸 수 있어요");
+        if (f.tagline() != null && f.tagline().length() > 120) throw new IllegalArgumentException("한 줄 소개는 120자까지 쓸 수 있어요");
+    }
+
+    private static String toJson(List<String> tags) {
+        if (tags == null) return "[]";
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                    tags.stream().map(String::strip).filter(t -> !t.isEmpty()).distinct().toList());
+        } catch (Exception e) {
+            return "[]";
+        }
     }
 
     // ─────────────────────────── 메뉴 카테고리 / 아이템 ───────────────────────────

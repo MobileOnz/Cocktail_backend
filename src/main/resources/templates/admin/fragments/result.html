@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- htmx 폼 제출 결과. 모델: msg, href(성공 시 돌아갈 목록, 선택) -->
+<div th:fragment="ok" class="card ok notice" role="status">
+    <span th:text="${msg}">저장했어요</span>
+    <a th:if="${href != null}" th:href="@{${href}}" style="margin-left:10px">목록 보기</a>
+</div>
+<div th:fragment="err" class="card err notice" role="alert" th:text="${msg}">실패</div>
+</body>
+</html>

@@ -1,70 +1,27 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <title>관리자 로그인</title>
-    <!-- 빈 favicon 으로 /favicon.ico 404 콘솔 에러 억제 (QA P3-2) -->
-    <link rel="icon" href="data:,">
+    <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <style>
-        body {
-            font-family: 'Pretendard', sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #f4f4f9;
-        }
-        .login-box {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            padding: 40px 30px;
-            width: 360px;
-        }
-        h2 {
-            text-align: center;
-            margin-bottom: 25px;
-            color: #333;
-        }
-        input[type=text], input[type=password] {
-            width: 100%;
-            padding: 10px;
-            margin: 8px 0 16px 0;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-        }
-        button {
-            width: 100%;
-            padding: 10px;
-            background-color: #4c7ef3;
-            border: none;
-            color: white;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #3a67d6;
-        }
-        .msg {
-            color: red;
-            text-align: center;
-            font-size: 0.9rem;
-        }
-    </style>
+    <title>로그인 · ONZ 운영</title>
+    <link rel="icon" href="data:,"/>
+    <link rel="stylesheet" th:href="@{/admin/css/onz-admin.css}"/>
 </head>
-<body>
-<div class="login-box">
-    <h2>ONZ Cocktail ADMIN</h2>
-
-    <form th:action="@{/admin/login-process}" method="post">
-        <input type="text" name="username" placeholder="아이디" autocomplete="username" required>
-        <input type="password" name="password" placeholder="비밀번호" autocomplete="current-password" required>
-        <button type="submit">로그인</button>
-    </form>
-
-    <div th:if="${errorMsg}" class="msg" th:text="${errorMsg}"></div>
-    <div th:if="${logoutMsg}" class="msg" th:text="${logoutMsg}"></div>
+<body class="login">
+<div class="login__side">
+    <b>onz</b>
+    <p>바를 등록하고, 글을 올리고, 손님이 남긴 잔을 살피는 곳이에요. 바 사장님도 같은 주소로 들어와요.</p>
 </div>
+<main class="login__form">
+    <form th:action="@{/admin/login-process}" method="post">
+        <h1>로그인</h1>
+        <div th:if="${errorMsg}" class="card err notice" role="alert" style="margin:0 0 16px" th:text="${errorMsg}"></div>
+        <div th:if="${logoutMsg}" class="card ok notice" role="status" style="margin:0 0 16px" th:text="${logoutMsg}"></div>
+        <label>아이디<input type="text" name="username" autocomplete="username" required autofocus/></label>
+        <label>비밀번호<input type="password" name="password" autocomplete="current-password" required/></label>
+        <button type="submit">로그인</button>
+        <p class="muted" style="margin-top:16px">계정이 없으면 ONZ 운영팀에 요청해 주세요.</p>
+    </form>
+</main>
 </body>
 </html>

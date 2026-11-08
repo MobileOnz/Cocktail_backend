@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments/head :: head('바 관리 · ONZ Admin')}"></head>
-<body>
+<head th:replace="~{admin/fragments/head :: head('바 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
-    <nav>
-        <a th:href="@{/admin/dashboard}">← 대시보드</a>
-        <a th:href="@{/admin/bars}">바</a>
-        <a th:href="@{/admin/reports}">신고 큐</a>
-        <a th:href="@{/admin/news}">뉴스</a>
-    </nav>
-    <h1>바 관리</h1>
-    <a th:href="@{/admin/bars/new}"><button>+ 새 바</button></a>
+    <div class="page-head">
+        <div>
+            <h1>바</h1>
+            <p>앱 바 탭에 나오는 가게들이에요. 이름을 누르면 정보를 고칠 수 있어요.</p>
+        </div>
+        <a th:href="@{/admin/bars/new}" class="btn">새 바 등록</a>
+    </div>
     <table>
         <thead>
-        <tr><th>ID</th><th>slug</th><th>이름</th><th>주소</th><th>상태</th><th>메뉴</th><th>방문</th><th>작업</th></tr>
+        <tr><th style="width:72px">사진</th><th>바</th><th>동네</th><th>앱 노출</th><th class="num">마신 잔</th><th class="num">가봤어요</th><th></th></tr>
         </thead>
         <tbody id="bar-rows" th:replace="~{admin/bar/rows :: rows}"></tbody>
     </table>
+</div>
 </div>
 </body>
 </html>

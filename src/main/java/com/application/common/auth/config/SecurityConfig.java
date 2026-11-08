@@ -47,7 +47,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/admin/css/**", "/admin/js/**"))
                 .formLogin((auth) -> auth.loginPage("/admin/login")
                         .loginProcessingUrl("/admin/login-process")
-                        .defaultSuccessUrl("/admin/dashboard", true)
+                        // 사장님(PARTNER)은 자기 바 화면으로, 운영팀은 대시보드로
+                        .successHandler((req, res, authn) -> res.sendRedirect(req.getContextPath()
+                                + (authn.getAuthorities().stream().anyMatch(a -> "ROLE_PARTNER".equals(a.getAuthority()))
+                                ? "/admin/partner" : "/admin/dashboard")))
                         .failureUrl("/admin/login?error=true")
                         .permitAll())
                 .logout((auth) -> auth.logoutUrl("/admin/logout")
@@ -55,7 +58,13 @@ public class SecurityConfig {
                         .permitAll())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login", "/admin/login-process", "/admin/css/**", "/admin/js/**").permitAll()
-                        // 모든 admin 화면/쓰기 경로는 ROLE_ADMIN 강제 (admin_user 기반)
+                        // 바 사장님 화면 — 자기 바만 (컨트롤러가 admin_user.bar_id 로 범위를 묶는다)
+                        .requestMatchers("/admin/partner", "/admin/partner/**").hasRole("PARTNER")
+                        // 사진 업로드·좌표 찾기는 운영팀과 사장님 둘 다
+                        .requestMatchers("/admin/uploads", "/admin/geocode").hasAnyRole("ADMIN", "PARTNER")
+                        // 계정 관리는 최고 관리자만
+                        .requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER")
+                        // 나머지 admin 화면/쓰기 경로는 ROLE_ADMIN 강제 (admin_user 기반)
                         .anyRequest().hasRole("ADMIN")
                 )
                 .sessionManagement((auth) -> auth.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
@@ -90,6 +99,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/naver/login-url", "/api/auth/google/login-url", "/api/auth/kakao/login-url", "/api/auth/apple/login-url").permitAll()
                         .requestMatchers("/api/location/**", "/api/search/**", "/api/bar/**", "/api/item/public/**").permitAll()
                         .requestMatchers("/api/public/**", "/.well-known/acme-challenge/**" ,"/error", "/images/**").permitAll()
+                        .requestMatchers("/uploads/**", "/b/**").permitAll()
                         // swagger
                         .requestMatchers(SWAGGER_URLS).permitAll()
                         .requestMatchers("/webjars/**", "/favicon.ico").permitAll()

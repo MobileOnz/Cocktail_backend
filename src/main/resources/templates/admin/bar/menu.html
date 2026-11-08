@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments/head :: head('메뉴 편집 · ONZ Admin')}"></head>
-<body>
+<head th:replace="~{admin/fragments/head :: head('메뉴 편집 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
-    <nav><a th:href="@{/admin/bars}">← 바 목록</a></nav>
+    <nav><a th:href="@{/admin/bars}">바 목록</a></nav>
     <h1><span th:text="${bar['name_ko']}">바</span> · 메뉴</h1>
 
     <h2>카테고리 추가</h2>
@@ -71,5 +73,6 @@
     </table>
     </div><!-- /itemsBlock -->
 </div><!-- /wrap -->
+</div>
 </body>
 </html>

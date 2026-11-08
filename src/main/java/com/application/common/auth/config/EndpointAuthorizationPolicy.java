@@ -30,6 +30,7 @@ public final class EndpointAuthorizationPolicy {
             "^/favicon\\.ico$",
             "^/error$",
             "^/images/.*$",
+            "^/uploads/.*$",                            // 업로드 사진 (로컬·QA. 운영은 nginx)
             "^/\\.well-known/.*$",
             "^/$",
 
@@ -83,6 +84,9 @@ public final class EndpointAuthorizationPolicy {
             // 앱 버전 확인 (실행 직후, 로그인 전 호출)
             "^/api/v2/app/version$",
 
+            "^/b/[a-z0-9-]+$",                          // 바 공유 페이지 (웹 미리보기)
+            "^/api/v2/drink-logs/cocktail-options$",    // 체크인 잔 고르기 목록
+
             // 온보딩 / 모니터링 (로그인 전 호출)
             "^/api/v2/monitoring/track$",
             "^/api/v2/monitoring/onboarding$",
@@ -120,6 +124,7 @@ public final class EndpointAuthorizationPolicy {
             "^/api/v2/bars/nearby$",
             "^/api/v2/bars/moods$",                     // 무드·스타일 칩 (#149)
             "^/api/v2/bars/[a-z0-9-]+$",
+            "^/api/v2/bars/[a-z0-9-]+/drinks$",         // 여기서 마신 잔 — 토큰 있으면 mine 판정
             "^/api/v2/bars/[a-z0-9-]+/menu$"            // X-Onz-Bar-Session 유무로 가격 게이팅
     );
 

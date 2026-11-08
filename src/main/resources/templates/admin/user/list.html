@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments/head :: head('계정 관리 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
+<div class="wrap">
+    <div class="page-head">
+        <div>
+            <h1>계정</h1>
+            <p>콘텐츠 관리자는 바·글·사진을 올리는 동료용이에요. 바 사장님 계정은 자기 바 정보와 손님 통계만 봐요.</p>
+        </div>
+    </div>
+
+    <section class="form-section" style="padding-top:0">
+        <div class="form-section__head">
+            <h2>새 계정 만들기</h2>
+            <p>비밀번호는 만든 직후 한 번만 보여요. 받는 사람에게만 따로 전해 주세요.</p>
+        </div>
+        <form class="form-section__body" th:attr="hx-post=@{/admin/users}" hx-target="#issued" hx-swap="innerHTML">
+            <div class="grid2">
+                <label>아이디<input type="text" name="username" required placeholder="jeongryujang"/></label>
+                <label>권한
+                    <select name="role" required>
+                        <option value="ADMIN">콘텐츠 관리자</option>
+                        <option value="PARTNER">바 사장님</option>
+                    </select></label>
+                <label>관리할 바 <span class="help">바 사장님일 때만</span>
+                    <select name="barId">
+                        <option value="">선택 안 함</option>
+                        <option th:each="b : ${barOptions}" th:value="${b.id}" th:text="${b.name_ko} + ' (' + ${b.area ?: b.slug} + ')'">바</option>
+                    </select></label>
+            </div>
+            <p><button type="submit">계정 만들기</button></p>
+            <div id="issued"></div>
+        </form>
+    </section>
+
+    <table>
+        <thead><tr><th>아이디</th><th>권한</th><th>바</th><th>만든 날</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="u : ${users}">
+            <td><b th:text="${u.username}">id</b></td>
+            <td>
+                <span class="pill" th:if="${u.role == 'SUPER'}">최고 관리자</span>
+                <span class="pill brass" th:if="${u.role == 'PARTNER'}">바 사장님</span>
+                <span class="pill ok" th:if="${u.role == 'ADMIN'}">콘텐츠 관리자</span>
+            </td>
+            <td th:text="${u.bar_name}">바</td>
+            <td class="num" th:text="${#dates.format(u.created_at, 'yyyy.M.d')}">날짜</td>
+            <td th:if="${u.role != 'SUPER'}">
+                <button class="ghost small" th:attr="hx-post=@{/admin/users/{id}/reset(id=${u.id},username=${u.username})}"
+                        hx-target="#issued" hx-swap="innerHTML"
+                        hx-confirm="새 비밀번호를 만들까요? 지금 비밀번호는 더 쓸 수 없어요.">비밀번호 새로 만들기</button>
+                <button class="danger small" th:attr="hx-post=@{/admin/users/{id}/delete(id=${u.id})}"
+                        hx-target="#issued" hx-swap="innerHTML"
+                        hx-confirm="이 계정을 지울까요?">삭제</button>
+            </td>
+            <td th:unless="${u.role != 'SUPER'}"></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</div>
+
+<div th:fragment="issued" th:if="${password != null}" class="card ok notice" role="status">
+    <b th:text="${username}">id</b> 계정의 비밀번호는 <code class="secret" th:text="${password}">pw</code> 예요.
+    <div class="help" style="margin-top:6px">이 화면을 벗어나면 다시 볼 수 없어요. 로그인 주소는 onz-cocktail.kr/onz/admin/login 이에요.</div>
+</div>
+</body>
+</html>

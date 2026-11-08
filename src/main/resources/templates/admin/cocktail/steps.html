@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="admin/fragments/head :: head('제조 단계 편집 · ONZ Admin')"></head>
-<body>
+<head th:replace="admin/fragments/head :: head('제조 단계 편집 · ONZ 운영')"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
-    <nav><a th:href="@{/admin/dashboard}">← 대시보드</a></nav>
+    <nav><a th:href="@{/admin/dashboard}">대시보드</a></nav>
     <h1>칵테일 <span th:text="${cocktailId}">1</span> — 제조 단계</h1>
 
     <p th:unless="${stepsAvailable}" class="muted">
-        ⚠️ cocktail_step 테이블이 아직 없습니다(s1 V3 미적용).
+        cocktail_step 테이블이 아직 없습니다(s1 V3 미적용).
     </p>
 
     <div th:if="${stepsAvailable}">
@@ -23,30 +25,11 @@
 
         <table>
             <thead><tr><th>순서</th><th>지시문</th><th>팁</th><th>초</th><th>이동/삭제</th></tr></thead>
-            <tbody id="step-rows" th:replace="admin/cocktail/steps :: rows"></tbody>
+            <tbody id="step-rows" th:replace="~{admin/cocktail/step-rows :: rows}"></tbody>
         </table>
     </div>
 </div>
 
-<tbody th:fragment="rows" id="step-rows" th:remove="tag">
-    <tr th:each="s : ${steps}">
-        <td th:text="${s.step_order}">1</td>
-        <td th:text="${s.instruction}">얼음을 채운다</td>
-        <td th:text="${s.tip}"></td>
-        <td th:text="${s.duration_sec}"></td>
-        <td>
-            <button class="ghost"
-                    th:attr="hx-post=@{/admin/cocktails/{cid}/steps/{sid}/move(cid=${cocktailId},sid=${s.id})}"
-                    hx-vals='{"direction":"up"}' hx-target="#step-rows" hx-swap="outerHTML">▲</button>
-            <button class="ghost"
-                    th:attr="hx-post=@{/admin/cocktails/{cid}/steps/{sid}/move(cid=${cocktailId},sid=${s.id})}"
-                    hx-vals='{"direction":"down"}' hx-target="#step-rows" hx-swap="outerHTML">▼</button>
-            <button class="danger"
-                    th:attr="hx-delete=@{/admin/cocktails/{cid}/steps/{sid}(cid=${cocktailId},sid=${s.id})}"
-                    hx-target="#step-rows" hx-swap="outerHTML">삭제</button>
-        </td>
-    </tr>
-    <tr th:if="${#lists.isEmpty(steps)}"><td colspan="5" class="muted">단계가 없습니다.</td></tr>
-</tbody>
+</div>
 </body>
 </html>

@@ -39,6 +39,18 @@ services:
       - APPLE_PUBLIC_KEY_URL=${APPLE_PUBLIC_KEY_URL}
       - APPLE_TOKEN_URL=${APPLE_TOKEN_URL}
 
+      # --- 사진 업로드 (어드민·앱 체크인) ---
+      # nginx 가 같은 폴더를 /uploads/** 로 서빙한다. API 는 쓰기만 한다.
+      - ONZ_UPLOAD_DIR=/var/onz/uploads
+      - ONZ_UPLOAD_PUBLIC_BASE_URL=https://onz-cocktail.kr/uploads
+      - ONZ_PUBLIC_BASE_URL=https://onz-cocktail.kr/onz
+      # 주소→좌표(어드민). 비우면 OpenStreetMap 으로 대신 찾는다
+      - KAKAO_REST_API_KEY=${KAKAO_REST_API_KEY:-}
+      # 바 탭 공개 스위치. 서버 .env 에 ONZ_BAR_TAB_ENABLED=true 를 넣고 재시작하면 앱에서 열린다
+      - ONZ_BAR_TAB_ENABLED=${ONZ_BAR_TAB_ENABLED:-false}
+    volumes:
+      - /var/onz/uploads:/var/onz/uploads
+
     restart: unless-stopped
     depends_on:
       - db # 'db' 서비스가 먼저 실행된 후에 실행됨

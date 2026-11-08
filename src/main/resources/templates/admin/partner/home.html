@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments/head :: head(${bar['name_ko']} + ' · ONZ 파트너')}"></head>
+<body>
+<header class="partner-bar">
+    <div class="partner-bar__in">
+        <span class="partner-bar__brand"><b>onz</b> 파트너</span>
+        <a th:href="@{/b/{s}(s=${bar['slug']})}" target="_blank">손님에게 보이는 페이지</a>
+        <form th:action="@{/admin/logout}" method="post"><button type="submit" class="ghost small">로그아웃</button></form>
+    </div>
+</header>
+<div class="wrap">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${bar['name_ko']}">바 이름</h1>
+            <p>ONZ로 들어온 손님과 그분들이 남긴 잔을 보고, 바 소개와 공지를 직접 고칠 수 있어요.</p>
+        </div>
+    </div>
+
+    <h2 style="margin-top:8px">최근 30일 손님</h2>
+    <div class="grid4">
+        <div class="stat"><div class="muted">QR로 들어온 손님</div><div class="big" th:text="${summary.qr_visitors_30d}">0</div></div>
+        <div class="stat"><div class="muted">방문 인증된 잔 기록</div><div class="big" th:text="${summary.verified_30d}">0</div>
+            <div class="muted" th:text="'최근 7일 ' + ${summary.verified_7d} + '잔'"></div></div>
+        <div class="stat"><div class="muted">전체 잔 기록</div><div class="big" th:text="${summary.logs_30d}">0</div>
+            <div class="muted" th:text="'지금까지 ' + ${summary.logs_total} + '잔'"></div></div>
+        <div class="stat"><div class="muted">가봤어요를 누른 손님</div><div class="big" th:text="${summary.saved_visits}">0</div>
+            <div class="muted">지금까지</div></div>
+    </div>
+
+    <div class="grid2" style="margin-top:12px">
+        <div class="card">
+            <h3>많이 기록된 잔</h3>
+            <table th:unless="${#lists.isEmpty(topDrinks)}" style="border:0;margin:0">
+                <thead><tr><th style="padding-left:0">잔</th><th class="num">기록</th><th class="num">평균 별점</th></tr></thead>
+                <tbody><tr th:each="t : ${topDrinks}">
+                    <td style="padding-left:0" th:text="${t.name}">잔</td><td class="num" th:text="${t.cnt}">0</td><td class="num" th:text="${t.avg_rating}">-</td>
+                </tr></tbody>
+            </table>
+            <p class="muted" th:if="${#lists.isEmpty(topDrinks)}" style="margin:0">아직 기록이 없어요. 테이블 QR을 손님 눈에 띄는 곳에 두면 기록이 쌓여요.</p>
+        </div>
+        <div class="card">
+            <h3>손님 연령대</h3>
+            <p class="muted" th:if="${#lists.isEmpty(ageMix)}" style="margin:0">손님이 다섯 분 이상 쌓이면 보여드려요. 한 분 한 분을 알아볼 수 없게 하려고요.</p>
+            <table th:unless="${#lists.isEmpty(ageMix)}" style="border:0;margin:0">
+                <tbody><tr th:each="a : ${ageMix}"><td style="padding-left:0" th:text="${a.age_range}">연령</td><td class="num" th:text="${a.cnt} + '명'">0</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>손님이 남긴 사진</h3>
+        <div class="photo-grid">
+            <img th:each="p : ${photos}" th:src="${p.photo_url}" th:alt="${p.name}" th:title="${p.name}"/>
+        </div>
+        <p class="muted" th:if="${#lists.isEmpty(photos)}" style="margin:0">아직 없어요.</p>
+    </div>
+
+    <h2>바 정보 고치기</h2>
+    <form th:attr="hx-post=@{/admin/partner}" hx-target="#result" hx-swap="innerHTML">
+        <section class="form-section">
+            <div class="form-section__head"><h2>공지</h2><p>이벤트, 게스트 바텐더, 휴무처럼 손님이 알아야 할 소식이에요. 바 페이지에 바로 보여요.</p></div>
+            <div class="form-section__body">
+                <label>공지 <span class="help">300자까지. 비우면 내려가요</span>
+                    <input type="text" name="notice" maxlength="300" th:value="${bar['notice']}"
+                           placeholder="11월 8일 토요일 게스트 바텐더 나이트"/></label>
+            </div>
+        </section>
+        <section class="form-section">
+            <div class="form-section__head"><h2>대표 사진</h2><p>가로 사진이 잘 어울려요.</p></div>
+            <div class="form-section__body">
+                <input type="hidden" name="heroImage" th:value="${bar['hero_image']}"/>
+                <div data-upload data-target="heroImage" data-subdir="bars"></div>
+            </div>
+        </section>
+        <section class="form-section">
+            <div class="form-section__head"><h2>소개</h2><p>앱 목록과 바 페이지에 보여요.</p></div>
+            <div class="form-section__body">
+                <label>한 줄 소개 <span class="help">120자까지</span><input type="text" name="tagline" maxlength="120" th:value="${bar['tagline']}"/></label>
+                <label>소개<textarea name="description" th:text="${bar['description']}"></textarea></label>
+                <div class="grid2">
+                    <label>대표 한 잔<input type="text" name="signature" th:value="${bar['signature']}"/></label>
+                    <label>바텐더<input type="text" name="bartender" th:value="${bar['bartender']}"/></label>
+                    <label>가격대<input type="text" name="priceBand" th:value="${bar['price_band']}"/></label>
+                    <label>좌석<input type="text" name="seating" th:value="${bar['seating']}"/></label>
+                    <label>전화<input type="text" name="phone" th:value="${bar['phone']}"/></label>
+                </div>
+            </div>
+        </section>
+        <section class="form-section">
+            <div class="form-section__head"><h2>무드</h2><p>손님이 "오늘 밤 어떤 분위기?"로 바를 찾을 때 쓰여요.</p></div>
+            <div class="form-section__body">
+                <div data-chips="moods">
+                    <div class="chiplist">
+                        <label class="chip" th:each="m : ${moodChoices}">
+                            <input type="checkbox" name="moods" th:value="${m}" th:checked="${selectedMoods.contains(m)}"/>
+                            <span th:text="${m}">무드</span></label>
+                    </div>
+                    <div class="chip-add"><input type="text" placeholder="목록에 없는 무드"/><button type="button" class="ghost">추가</button></div>
+                </div>
+            </div>
+        </section>
+        <div class="savebar">
+            <div class="result" id="result"></div>
+            <span class="muted">이름·주소·위치는 ONZ 운영팀이 관리해요.</span>
+            <button type="submit">변경 저장</button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

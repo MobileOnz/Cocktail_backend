@@ -28,6 +28,8 @@ public final class MarkdownBlocks {
     private static final Pattern BOLD = Pattern.compile("\\*\\*(.+?)\\*\\*");
     private static final Pattern ITALIC = Pattern.compile("(?<!\\*)\\*([^*]+)\\*(?!\\*)");
     private static final Pattern CITE = Pattern.compile("^[(（](.*)[)）]$");
+    /** 바 카드: 한 줄에 [[바:slug]]. 저장할 때 AdminStoryService 가 이름·사진을 채운다. */
+    private static final Pattern BAR_CARD = Pattern.compile("^\\[\\[바:([a-z0-9-]+)]]$");
     private static final Pattern TABLE_RULE = Pattern.compile("^:?-{2,}:?$");
 
     private MarkdownBlocks() {}
@@ -46,6 +48,13 @@ public final class MarkdownBlocks {
         while (i < lines.length) {
             String line = lines[i].strip();
             if (line.isEmpty() || line.matches("^-{3,}$")) {
+                i++;
+                continue;
+            }
+
+            Matcher bar = BAR_CARD.matcher(line);
+            if (bar.matches()) {
+                blocks.addObject().put("type", "bar_card").put("bar_slug", bar.group(1));
                 i++;
                 continue;
             }
@@ -210,6 +219,9 @@ public final class MarkdownBlocks {
                         md.append("| ").append(s.path("k").asText()).append(" | ").append(s.path("v").asText()).append(" |\n");
                     }
                     md.append('\n');
+                }
+                case "bar_card" -> {
+                    if (b.hasNonNull("bar_slug")) md.append("[[바:").append(b.path("bar_slug").asText()).append("]]\n\n");
                 }
                 default -> { /* 마크다운으로 표현 못 하는 블록은 수정 화면에서 빠진다 */ }
             }

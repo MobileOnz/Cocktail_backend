@@ -7,6 +7,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,54 +35,73 @@ public class AdminBarController {
     public String createForm(Model model) {
         model.addAttribute("bar", Map.of());
         model.addAttribute("mode", "create");
+        addChoices(model, List.of(), List.of());
         return "admin/bar/form";
     }
 
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable long id, Model model) {
-        model.addAttribute("bar", bars.getBar(id));
+        Map<String, Object> bar = bars.getBar(id);
+        model.addAttribute("bar", bar);
         model.addAttribute("mode", "edit");
+        addChoices(model, jsonList(bar.get("moods")), jsonList(bar.get("styles")));
         return "admin/bar/form";
     }
 
+    private void addChoices(Model model, List<String> moods, List<String> styles) {
+        model.addAttribute("moodChoices", bars.moodChoices());
+        model.addAttribute("styleChoices", bars.styleChoices());
+        model.addAttribute("selectedMoods", moods);
+        model.addAttribute("selectedStyles", styles);
+    }
+
+    /** jsonb 컬럼은 JDBC 로 PGobject/String 으로 온다. */
+    private static List<String> jsonList(Object v) {
+        if (v == null) return List.of();
+        try {
+            return List.of(new com.fasterxml.jackson.databind.ObjectMapper().readValue(v.toString(), String[].class));
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
     @PostMapping
-    public String create(@RequestParam String slug,
-                         @RequestParam String nameKo,
-                         @RequestParam(required = false) String nameEn,
-                         @RequestParam(required = false) String address,
-                         @RequestParam(defaultValue = "0") double lat,
-                         @RequestParam(defaultValue = "0") double lng,
-                         @RequestParam(required = false) String phone,
-                         @RequestParam(required = false) String description,
-                         @RequestParam(required = false) String heroImage,
-                         @RequestParam(defaultValue = "ACTIVE") String status,
-                         Model model) {
-        long id = bars.createBar(slug, nameKo, nameEn, address, lat, lng, phone, description, heroImage, status);
-        audit.log("CREATE", "bar", id, null, Map.of("slug", slug, "nameKo", nameKo, "status", status));
-        return rowsFragment(model);
+    public String create(@ModelAttribute AdminBarService.BarForm form, Model model,
+                         jakarta.servlet.http.HttpServletRequest request,
+                         jakarta.servlet.http.HttpServletResponse response) {
+        try {
+            long id = bars.createBar(form);
+            audit.log("CREATE", "bar", id, null, Map.of("nameKo", form.nameKo()));
+            // 새로 만든 뒤 같은 폼에서 또 누르면 하나 더 생긴다 → 목록으로 보낸다 (htmx 가 HX-Redirect 를 따른다)
+            response.setHeader("HX-Redirect", request.getContextPath() + "/admin/bars");
+            return ok(model, "'" + form.nameKo() + "' 바를 등록했어요");
+        } catch (IllegalArgumentException e) {
+            return err(model, e.getMessage());
+        }
     }
 
     @PostMapping("/{id}")
-    public String update(@PathVariable long id,
-                         @RequestParam String nameKo,
-                         @RequestParam(required = false) String nameEn,
-                         @RequestParam(required = false) String address,
-                         @RequestParam(defaultValue = "0") double lat,
-                         @RequestParam(defaultValue = "0") double lng,
-                         @RequestParam(required = false) String phone,
-                         @RequestParam(required = false) String description,
-                         @RequestParam(required = false) String heroImage,
-                         @RequestParam(defaultValue = "ACTIVE") String status,
-                         Model model) {
-        Map<String, Object> before = bars.getBar(id);
-        bars.updateBar(id, nameKo, nameEn, address, lat, lng, phone, description, heroImage, status);
-        audit.log("UPDATE", "bar", id, before, Map.of("nameKo", nameKo, "status", status));
-        return rowsFragment(model);
+    public String update(@PathVariable long id, @ModelAttribute AdminBarService.BarForm form, Model model) {
+        try {
+            Map<String, Object> before = bars.getBar(id);
+            bars.updateBar(id, form);
+            audit.log("UPDATE", "bar", id, Map.of("nameKo", String.valueOf(before.get("name_ko"))),
+                    Map.of("nameKo", form.nameKo()));
+            return ok(model, "저장했어요");
+        } catch (IllegalArgumentException e) {
+            return err(model, e.getMessage());
+        }
     }
 
-    private String rowsFragment(Model model) {
-        model.addAttribute("bars", bars.listBars());
-        return "admin/bar/rows :: rows";
+    private String ok(Model model, String msg) {
+        model.addAttribute("msg", msg);
+        model.addAttribute("href", "/admin/bars");
+        return "admin/fragments/result :: ok";
+    }
+
+    private String err(Model model, String msg) {
+        model.addAttribute("msg", msg);
+        return "admin/fragments/result :: err";
     }
 
     // ─────────── 메뉴 (카테고리 / 아이템) ───────────

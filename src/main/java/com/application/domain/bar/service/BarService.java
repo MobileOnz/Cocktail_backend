@@ -38,6 +38,8 @@ public class BarService {
     private final SignatureCocktailQuery signatureCocktailQuery;
     private final DistanceCalculator distanceCalculator;
     private final MagazineArticleRepository magazineArticleRepository;
+    private final com.application.domain.drink.repository.DrinkLogRepository drinkLogRepository;
+    private final com.application.domain.bar.support.BarShareLinks shareLinks;
 
     /**
      * 목록. sort=curated(featuredWeight desc) | recent(updatedAt desc) | distance(lat/lng 필수).
@@ -120,7 +122,10 @@ public class BarService {
                 .map(a -> new BarDetailDto.RelatedArticleDto(a.getId(), a.getTitle(), a.getThumbnail(), a.getSubcategory()))
                 .toList();
 
-        return BarDetailDto.of(bar, signatureCocktailQuery.findByBarId(bar.getId()), visited, related);
+        long drinkCount = drinkLogRepository.countByBarIdAndStatus(
+                bar.getId(), com.application.domain.drink.entity.DrinkLog.VISIBLE);
+        return BarDetailDto.of(bar, signatureCocktailQuery.findByBarId(bar.getId()), visited, related,
+                drinkCount, shareLinks.forSlug(bar.getSlug()));
     }
 
     /** 무드·스타일 칩 재료. 영업 중인 바에 실제로 붙은 태그만, 많이 쓰인 순. */

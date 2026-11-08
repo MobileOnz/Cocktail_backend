@@ -61,6 +61,6 @@ public class AdminCocktailStepController {
     private String rows(long cocktailId, Model model) {
         model.addAttribute("cocktailId", cocktailId);
         model.addAttribute("steps", content.listSteps(cocktailId));
-        return "admin/cocktail/steps :: rows";
+        return "admin/cocktail/step-rows :: rows";
     }
 }

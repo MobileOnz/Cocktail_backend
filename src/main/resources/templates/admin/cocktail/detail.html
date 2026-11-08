@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8" />
-    <title>🍸 Cocktail Detail</title>
+    <title>칵테일 수정 · ONZ 운영</title>
     <link rel="icon" href="data:," /><!-- favicon 404 억제 (QA P3-2) -->
 
     <!-- Common CSS -->
@@ -14,9 +14,14 @@
 <!--    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>-->
     <script th:src="@{/admin/js/axios.min.js}"></script>
     <script th:src="@{/admin/js/common.js}"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" th:href="@{/admin/css/onz-admin.css}"/>
+    <script th:src="@{/admin/js/onz-admin.js}"></script>
 </head>
 
-<body>
+<body class="has-sidebar legacy">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <fieldset>
     <legend id="pageTitle">칵테일 등록</legend>
 
@@ -260,7 +265,7 @@
             const url = cocktailId ? "/admin/cocktails/update" : "/admin/cocktails/save";
             const response = await api.post(url, dto, {headers: {"Content-Type": "application/json"},});
             if (response.code === 1) {
-                showToast("✅ 저장되었습니다.", CONTEXT_PATH + "/admin/cocktails?page=0&size=10");
+                showToast("저장했어요.", CONTEXT_PATH + "/admin/cocktails?page=0&size=10");
             } else {
                 showToast("❌ 저장 실패");
             }
@@ -397,5 +402,6 @@
         }
     });
 </script>
+</div>
 </body>
 </html>

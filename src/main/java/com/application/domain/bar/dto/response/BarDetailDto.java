@@ -40,10 +40,20 @@ public record BarDetailDto(
         Boolean soloFriendly,
         String seating,
         String bartender,
-        List<RelatedArticleDto> relatedArticles
+        List<RelatedArticleDto> relatedArticles,
+        // ── V28 ──
+        String area,
+        String notice,
+        long drinkCount,
+        String shareUrl
 ) {
     public static BarDetailDto of(Bar bar, List<SignatureCocktailDto> signatures, boolean isVisited,
                                   List<RelatedArticleDto> relatedArticles) {
+        return of(bar, signatures, isVisited, relatedArticles, 0L, null);
+    }
+
+    public static BarDetailDto of(Bar bar, List<SignatureCocktailDto> signatures, boolean isVisited,
+                                  List<RelatedArticleDto> relatedArticles, long drinkCount, String shareUrl) {
         return new BarDetailDto(
                 bar.getId(), bar.getSlug(), bar.getNameKo(), bar.getNameEn(),
                 bar.getAddress(), bar.getLat(), bar.getLng(), bar.getPhone(),
@@ -51,7 +61,8 @@ public record BarDetailDto(
                 signatures, isVisited,
                 bar.getMoods(), bar.getStyles(), bar.getTagline(), bar.getPriceBand(), bar.isPartner(),
                 bar.getOpenedYear(), bar.getHeritage(), bar.getSignature(), bar.getSoloFriendly(),
-                bar.getSeating(), bar.getBartender(), relatedArticles
+                bar.getSeating(), bar.getBartender(), relatedArticles,
+                bar.getArea(), bar.getNotice(), drinkCount, shareUrl
         );
     }
 

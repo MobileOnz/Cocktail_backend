@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 제조 단계 표의 행. htmx 가 #step-rows 를 통째로(outerHTML) 바꾸므로 tbody 태그와 id 를 지우면 안 된다. -->
+<tbody th:fragment="rows" id="step-rows">
+    <tr th:each="s : ${steps}">
+        <td th:text="${s.step_order}">1</td>
+        <td th:text="${s.instruction}">얼음을 채운다</td>
+        <td th:text="${s.tip}"></td>
+        <td th:text="${s.duration_sec}"></td>
+        <td>
+            <button class="ghost small"
+                    th:attr="hx-post=@{/admin/cocktails/{cid}/steps/{sid}/move(cid=${cocktailId},sid=${s.id})}"
+                    hx-vals='{"direction":"up"}' hx-target="#step-rows" hx-swap="outerHTML">▲</button>
+            <button class="ghost small"
+                    th:attr="hx-post=@{/admin/cocktails/{cid}/steps/{sid}/move(cid=${cocktailId},sid=${s.id})}"
+                    hx-vals='{"direction":"down"}' hx-target="#step-rows" hx-swap="outerHTML">▼</button>
+            <button class="danger small"
+                    th:attr="hx-delete=@{/admin/cocktails/{cid}/steps/{sid}(cid=${cocktailId},sid=${s.id})}"
+                    hx-target="#step-rows" hx-swap="outerHTML">삭제</button>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(steps)}"><td colspan="5" class="muted">단계가 없습니다.</td></tr>
+</tbody>
+</body>
+</html>

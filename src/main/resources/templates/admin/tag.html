@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8" />
-    <title>🏷️ Tag Management</title>
+    <title>태그 · ONZ 운영</title>
     <link rel="icon" href="data:," /><!-- favicon 404 억제 (QA P3-2) -->
 
     <!-- Common CSS -->
@@ -11,9 +11,14 @@
 <!--    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>-->
     <script th:src="@{/admin/js/axios.min.js}"></script>
     <script th:src="@{/admin/js/common.js}"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" th:href="@{/admin/css/onz-admin.css}"/>
+    <script th:src="@{/admin/js/onz-admin.js}"></script>
 </head>
 
-<body>
+<body class="has-sidebar legacy">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <fieldset>
     <legend>태그 관리</legend>
     <div class="page_top">
@@ -162,5 +167,6 @@
         window.location.href = CONTEXT_PATH + "/admin/dashboard";
     }
 </script>
+</div>
 </body>
 </html>

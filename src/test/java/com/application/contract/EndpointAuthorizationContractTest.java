@@ -78,6 +78,8 @@ class EndpointAuthorizationContractTest {
         m.put("/api/v2/monitoring/track", Tier.PUBLIC);
         m.put("/api/v2/monitoring/onboarding", Tier.PUBLIC);
         m.put("/api/v2/monitoring/onboarding/status", Tier.PUBLIC);
+        m.put("/b/1", Tier.PUBLIC);
+        m.put("/api/v2/drink-logs/cocktail-options", Tier.PUBLIC);                             // 바 공유 웹 페이지
         // ── OPTIONAL ──
         m.put("/api/v2/main", Tier.OPTIONAL);                   // T-09
         m.put("/api/v2/cocktails", Tier.OPTIONAL);              // POST 목록/검색
@@ -95,6 +97,7 @@ class EndpointAuthorizationContractTest {
         m.put("/api/v2/bars/moods", Tier.OPTIONAL);
         m.put("/api/v2/bars/1", Tier.OPTIONAL);
         m.put("/api/v2/bars/1/menu", Tier.OPTIONAL);            // 세션헤더로 가격 게이팅
+        m.put("/api/v2/bars/1/drinks", Tier.OPTIONAL);          // 여기서 마신 잔 (토큰 있으면 mine)
         // 1:1 문의 접수. 로그인이 막혀서 문의하는 경우가 있어 토큰을 요구하지 않는다(정책에 이미 OPTIONAL
         // 로 등록돼 있었는데 이 표에만 빠져 있었다). 토큰이 있으면 회원 문의로 기록한다.
         m.put("/api/v2/inquiry", Tier.OPTIONAL);
@@ -122,6 +125,13 @@ class EndpointAuthorizationContractTest {
         m.put("/api/v2/bars/1/chat/messages", Tier.AUTH_REQUIRED);
         m.put("/api/v2/bars/1/chat/messages/1/report", Tier.AUTH_REQUIRED);
         m.put("/api/v2/bars/1/chat/identities/1/block", Tier.AUTH_REQUIRED);
+        // 마신 잔 체크인 (V28)
+        m.put("/api/v2/uploads/drink-photo", Tier.AUTH_REQUIRED);
+        m.put("/api/v2/drink-logs", Tier.AUTH_REQUIRED);
+        m.put("/api/v2/me/drink-logs", Tier.AUTH_REQUIRED);
+        m.put("/api/v2/drink-logs/1", Tier.AUTH_REQUIRED);
+        m.put("/api/v2/drink-logs/1/report", Tier.AUTH_REQUIRED);
+        m.put("/api/v2/drink-logs/1/block", Tier.AUTH_REQUIRED);
         return m;
     }
 

@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="admin/fragments/head :: head('매거진 관리 · ONZ Admin')"></head>
-<body>
+<head th:replace="admin/fragments/head :: head('매거진 관리 · ONZ 운영')"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
     <nav>
-        <a th:href="@{/admin/dashboard}">← 대시보드</a>
+        <a th:href="@{/admin/dashboard}">대시보드</a>
         <a th:href="@{/admin/news}">뉴스</a>
         <a th:href="@{/admin/magazine}">매거진</a>
         <a th:href="@{/admin/logout}" data-th-remove="all">로그아웃</a>
     </nav>
     <h1>매거진 관리</h1>
 
-    <p th:if="${param.saved}" class="muted">✅ 저장됨 (id <span th:text="${param.saved}"></span>)</p>
+    <p th:if="${param.saved}" class="muted">저장했어요 (id <span th:text="${param.saved}"></span>)</p>
 
     <a th:href="@{/admin/magazine/new}"><button>+ JSON 붙여넣기</button></a>
     <table>
@@ -36,6 +38,7 @@
         </tr>
         </tbody>
     </table>
+</div>
 </div>
 </body>
 </html>

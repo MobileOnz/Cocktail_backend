@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="admin/fragments/head :: head('콘텐츠 지표 · ONZ Admin')"></head>
-<body>
+<head th:replace="admin/fragments/head :: head('콘텐츠 지표 · ONZ 운영')"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
     <nav>
-        <a th:href="@{/admin/dashboard}">← 대시보드</a>
+        <a th:href="@{/admin/dashboard}">대시보드</a>
         <a th:href="@{/admin/news}">뉴스</a>
         <a th:href="@{/admin/guides}">가이드</a>
     </nav>
@@ -57,7 +59,7 @@
         <div th:text="${chatActivity.messages7d} + ' 건 / ' + ${chatActivity.activeBars7d} + ' 곳'">-</div>
         <span class="muted">미처리 신고 · 숨김 메시지</span>
         <div th:text="${chatActivity.openReports} + ' 건 / ' + ${chatActivity.hiddenMessages} + ' 건'">-</div>
-        <p class="muted"><a th:href="@{/admin/reports}">→ 신고 큐로 이동</a></p>
+        <p class="muted"><a th:href="@{/admin/reports}">단톡 신고 보기</a></p>
     </div>
 
     <h2>바 방문(체크인) top 15</h2>
@@ -73,6 +75,7 @@
             </tr>
         </tbody>
     </table>
+</div>
 </div>
 </body>
 </html>

@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments/head :: head('1:1 문의 관리 · ONZ Admin')}"></head>
-<body>
+<head th:replace="~{admin/fragments/head :: head('1:1 문의 관리 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
     <nav>
-        <a th:href="@{/admin/dashboard}">← 대시보드</a>
+        <a th:href="@{/admin/dashboard}">대시보드</a>
         <a th:href="@{/admin/inquiries}">1:1 문의</a>
         <a th:href="@{/admin/reports}">신고 큐</a>
     </nav>
@@ -83,6 +85,7 @@
         </tr>
         </tbody>
     </table>
+</div>
 </div>
 </body>
 </html>

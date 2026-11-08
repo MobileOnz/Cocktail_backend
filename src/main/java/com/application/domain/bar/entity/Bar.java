@@ -102,6 +102,13 @@ public class Bar {
     @Column(name = "bartender", length = 120)
     private String bartender;
 
+    // ── V28: 동네·사장님 공지 ──
+    @Column(name = "area", length = 40)
+    private String area;
+
+    @Column(name = "notice", length = 300)
+    private String notice;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

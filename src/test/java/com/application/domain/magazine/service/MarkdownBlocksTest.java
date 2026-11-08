@@ -90,4 +90,22 @@ class MarkdownBlocksTest {
         assertThat(MarkdownBlocks.toBlocks(null).contentJson()).isEqualTo("[]");
         assertThat(MarkdownBlocks.toBlocks("   \n\n").contentJson()).isEqualTo("[]");
     }
+
+    @Test
+    @DisplayName("[[바:slug]] 한 줄은 바 카드가 되고, 다시 마크다운으로 돌아온다")
+    void barCardRoundTrip() throws Exception {
+        String md = "첫 문단\n\n[[바:jeongryujang]]\n\n끝 문단";
+        JsonNode blocks = MAPPER.readTree(MarkdownBlocks.toBlocks(md).contentJson());
+
+        assertThat(blocks.get(1).path("type").asText()).isEqualTo("bar_card");
+        assertThat(blocks.get(1).path("bar_slug").asText()).isEqualTo("jeongryujang");
+        assertThat(MarkdownBlocks.toMarkdown(blocks.toString(), null, null)).contains("[[바:jeongryujang]]");
+    }
+
+    @Test
+    @DisplayName("문장 안의 [[바:...]] 는 바 카드로 바꾸지 않는다")
+    void barCardOnlyOnItsOwnLine() throws Exception {
+        JsonNode blocks = MAPPER.readTree(MarkdownBlocks.toBlocks("여기 [[바:x]] 좋아요").contentJson());
+        assertThat(blocks.get(0).path("type").asText()).isEqualTo("paragraph");
+    }
 }

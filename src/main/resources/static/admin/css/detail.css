@@ -2,11 +2,7 @@
    🍸 Cocktail Detail Page Styles
    =============================== */
 
-   body {
-    font-family: "Segoe UI", sans-serif;
-    background-color: #fafafa;
-    padding: 30px;
-}
+/* 글꼴·바탕·여백은 onz-admin.css 가 맡는다 (사이드바 레이아웃). 여기 body 여백을 두면 사이드바가 밀린다. */
 
 /* form 영역 */
 fieldset {

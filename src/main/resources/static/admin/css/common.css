@@ -3,12 +3,8 @@
    =========================================== */
 
 /* ========== 기본 레이아웃 ========== */
-body {
-    font-family: "Segoe UI", sans-serif;
-    background-color: #fafafa;
-    padding: 20px;
-    margin: 0;
-}
+/* 레거시 화면(칵테일·태그). 기본 스타일은 onz-admin.css 가 맡고 여기는 그리드·칩만. */
+body.legacy .main { padding: 32px 40px 80px; }
 
 /* ========== 페이지 상단 제목 및 버튼 영역 ========== */
 .page_top {
@@ -34,9 +30,9 @@ body {
 }
 
 /* 버튼 색상 (조회/등록/삭제) */
-.bg01 { background-color: #007bff; }   /* 조회 */
-.bg05 { background-color: #28a745; }   /* 등록 */
-.bgDanger { background-color: #dc3545; } /* 삭제 */
+.bg01 { background-color: #E9B872; color: #241705 !important; }   /* 조회 */
+.bg05 { background-color: #1C1524; }   /* 등록 */
+.bgDanger { background-color: #B42318; } /* 삭제 */
 .bg01:hover, .bg05:hover, .bgDanger:hover {
     opacity: 0.85;
 }
@@ -46,7 +42,7 @@ body {
     margin-top: 10px;
     padding: 10px;
     background-color: #f9f9f9;
-    border: 1px solid #ddd;
+    border: 1px solid #E6E1EC;
     border-radius: 4px;
 }
 
@@ -59,20 +55,32 @@ body {
 .ag-theme-alpine {
     height: 600px;
     width: 100%;
+    /* onz-admin.css 토큰에 맞춘다 */
+    --ag-font-family: inherit;
+    --ag-font-size: 13px;
+    --ag-foreground-color: #1C1524;
+    --ag-header-foreground-color: #6F6680;
+    --ag-header-background-color: #FAF9FB;
+    --ag-border-color: #E6E1EC;
+    --ag-row-border-color: #E6E1EC;
+    --ag-row-hover-color: #FCFBFD;
+    --ag-selected-row-background-color: #F6E7CF;
+    --ag-alpine-active-color: #8A5A12;
+    --ag-input-focus-border-color: #8A5A12;
 }
 
 /* ========== 공통 섹션 박스 ========== */
 .section-box {
-    border: 1px solid #ddd;
+    border: 1px solid #E6E1EC;
     border-radius: 6px;
     padding: 14px;
     background-color: #fff;
     margin-bottom: 16px;
-    width:80%;
+    width: 100%;
 }
 
 .section-tag-box {
-    border: 1px solid #ddd;
+    border: 1px solid #E6E1EC;
     border-radius: 6px;
     padding: 14px;
     background-color: #fff;
@@ -128,7 +136,7 @@ body {
 
 .tag-chip input[type="checkbox"] {
     margin-right: 6px;
-    accent-color: #007bff;
+    accent-color: #8A5A12;
     width: 16px;
     height: 16px;
     margin: 0;
@@ -146,6 +154,6 @@ body {
 
 /* 선택된 상태 강조 */
 .tag-chip input[type="checkbox"]:checked + span {
-    color: #007bff;
+    color: #8A5A12;
     font-weight: bold;
 }

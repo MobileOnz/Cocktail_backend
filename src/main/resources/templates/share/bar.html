@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${bar.nameKo} + ' · ONZ'">바 · ONZ</title>
+    <meta name="description" th:content="${bar.tagline != null ? bar.tagline : bar.address}"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="ONZ"/>
+    <meta property="og:title" th:content="${bar.nameKo} + ' · ONZ'"/>
+    <meta property="og:description" th:content="${bar.tagline != null ? bar.tagline : bar.address}"/>
+    <meta property="og:image" th:if="${bar.heroImage != null}" th:content="${bar.heroImage}"/>
+    <meta property="og:url" th:content="${shareUrl}"/>
+    <link rel="icon" href="data:,"/>
+    <style>
+        :root { --ink:#0F0D12; --surface:#1A171F; --line:#2C2833; --text:#F3EFE8; --dim:#A9A2B3; --accent:#E9B872; }
+        * { box-sizing: border-box; }
+        body { margin:0; background:var(--ink); color:var(--text);
+               font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+               word-break: keep-all; line-height: 1.6; }
+        .wrap { max-width: 520px; margin: 0 auto; padding: 0 0 40px; }
+        .hero { width:100%; aspect-ratio: 4 / 3; object-fit: cover; display:block; background:var(--surface); }
+        .body { padding: 20px 20px 0; }
+        .brand { color: var(--accent); font-weight: 700; letter-spacing: .08em; font-size: 12px; }
+        h1 { font-size: 26px; margin: 6px 0 2px; }
+        .en { color: var(--dim); font-size: 14px; }
+        .tagline { font-size: 16px; margin: 12px 0; }
+        .chips { display:flex; flex-wrap:wrap; gap:8px; margin: 12px 0; }
+        .chip { border:1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--dim); }
+        .notice { background: rgba(233,184,114,.12); border:1px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin: 16px 0; font-size: 14px; }
+        .row { color: var(--dim); font-size: 14px; margin: 4px 0; }
+        .sig { margin-top: 16px; font-size: 14px; }
+        .sig b { color: var(--accent); }
+        .actions { padding: 24px 20px 0; display:flex; flex-direction:column; gap:10px; }
+        .btn { display:block; text-align:center; text-decoration:none; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 15px; }
+        .primary { background: var(--accent); color: #1A1308; }
+        .ghost { border:1px solid var(--line); color: var(--text); }
+        .foot { color: var(--dim); font-size: 12px; text-align:center; margin-top: 28px; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <img class="hero" th:if="${bar.heroImage != null}" th:src="${bar.heroImage}" th:alt="${bar.nameKo}"/>
+    <div class="body">
+        <div class="brand">ONZ<span th:if="${bar.partner}"> · 파트너</span></div>
+        <h1 th:text="${bar.nameKo}">바 이름</h1>
+        <div class="en" th:if="${bar.nameEn != null}" th:text="${bar.nameEn}">Bar</div>
+        <p class="tagline" th:if="${bar.tagline != null}" th:text="${bar.tagline}">한 줄 소개</p>
+        <div class="chips" th:if="${!bar.moods.isEmpty() or !bar.styles.isEmpty()}">
+            <span class="chip" th:each="m : ${bar.moods}" th:text="${m}">무드</span>
+            <span class="chip" th:each="s : ${bar.styles}" th:text="${s}">스타일</span>
+        </div>
+        <div class="notice" th:if="${bar.notice != null and !bar.notice.isBlank()}" th:text="${bar.notice}">공지</div>
+        <p class="row" th:if="${bar.area != null}" th:text="${bar.area}">동네</p>
+        <p class="row" th:text="${bar.address}">주소</p>
+        <p class="row" th:if="${bar.priceBand != null}" th:text="${bar.priceBand}">가격대</p>
+        <p class="sig" th:if="${bar.signature != null}">대표 한 잔 · <b th:text="${bar.signature}">시그니처</b></p>
+    </div>
+    <div class="actions">
+        <a class="btn primary" th:href="${appUrl}">ONZ 앱에서 보기</a>
+        <a class="btn ghost" th:href="${iosStoreUrl}">App Store 에서 받기</a>
+        <a class="btn ghost" th:href="${androidStoreUrl}">Google Play 에서 받기</a>
+    </div>
+    <p class="foot">오늘 기분에 맞는 칵테일 바 · ONZ</p>
+</div>
+</body>
+</html>
