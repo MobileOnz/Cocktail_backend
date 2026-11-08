@@ -12,13 +12,21 @@ class AppVersionServiceTest {
 
     private final AppVersionService service = new AppVersionService(
             "2.1.0", "2.0.0", "https://apps.apple.com/x",
-            "2.1.1", "0.0.0", "https://play.google.com/x");
+            "2.1.1", "0.0.0", "https://play.google.com/x", true);
 
     @Test
     void 플랫폼별_값을_돌려준다() {
         assertThat(service.get("ios"))
-                .isEqualTo(new AppVersionResponse("ios", "2.1.0", "2.0.0", "https://apps.apple.com/x"));
+                .isEqualTo(new AppVersionResponse("ios", "2.1.0", "2.0.0", "https://apps.apple.com/x", true));
         assertThat(service.get("android").latestVersion()).isEqualTo("2.1.1");
+    }
+
+    @Test
+    void 바_탭_스위치를_두_플랫폼에_똑같이_싣는다() {
+        assertThat(service.get("ios").barTabEnabled()).isTrue();
+        assertThat(service.get("android").barTabEnabled()).isTrue();
+        AppVersionService off = new AppVersionService("1", "0", "u", "1", "0", "u", false);
+        assertThat(off.get("ios").barTabEnabled()).isFalse();
     }
 
     @Test
