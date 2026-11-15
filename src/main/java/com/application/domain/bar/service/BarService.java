@@ -54,8 +54,13 @@ public class BarService {
      * 바 수가 수십 단위라 DB 에서 넉넉히(MAX) 읽고 메모리에서 거른다 — jsonb 연산자를 쓰지 않아 H2 테스트와도 호환.
      */
     public List<BarListItemDto> getBars(String sort, Integer limit, Double lat, Double lng, String mood, String style) {
+        return getBars(sort, limit, lat, lng, mood, style, null);
+    }
+
+    /** area: 동네(bar.area) 하나로 거른다. 밀집 전략(논현·신사, 성수)의 첫 화면. */
+    public List<BarListItemDto> getBars(String sort, Integer limit, Double lat, Double lng, String mood, String style, String area) {
         int size = clampLimit(limit);
-        boolean filtered = !isBlank(mood) || !isBlank(style);
+        boolean filtered = !isBlank(mood) || !isBlank(style) || !isBlank(area);
         int fetch = filtered ? MAX_LIMIT : size;
         String s = (sort == null || sort.isBlank()) ? "curated" : sort.toLowerCase();
 
@@ -64,15 +69,15 @@ public class BarService {
                 if (lat == null || lng == null) {
                     throw new CustomApiException("거리순 정렬에는 lat, lng 이 필요합니다");
                 }
-                yield nearby(lat, lng, 3_000.0, size, mood, style);
+                yield nearby(lat, lng, 3_000.0, size, mood, style, area);
             }
             case "recent" -> barRepository
                     .findByStatusOrderByUpdatedAtDesc(ACTIVE, PageRequest.of(0, fetch))
-                    .stream().filter(b -> matches(b, mood, style)).limit(size)
+                    .stream().filter(b -> matches(b, mood, style, area)).limit(size)
                     .map(b -> BarListItemDto.of(b, null)).toList();
             case "curated" -> barRepository
                     .findByStatusOrderByFeaturedWeightDesc(ACTIVE, PageRequest.of(0, fetch))
-                    .stream().filter(b -> matches(b, mood, style)).limit(size)
+                    .stream().filter(b -> matches(b, mood, style, area)).limit(size)
                     .map(b -> BarListItemDto.of(b, null)).toList();
             default -> throw new CustomApiException("지원하지 않는 정렬입니다: " + sort);
         };
@@ -87,6 +92,10 @@ public class BarService {
     }
 
     public List<BarListItemDto> nearby(double lat, double lng, Double radiusM, Integer limit, String mood, String style) {
+        return nearby(lat, lng, radiusM, limit, mood, style, null);
+    }
+
+    public List<BarListItemDto> nearby(double lat, double lng, Double radiusM, Integer limit, String mood, String style, String area) {
         int size = clampLimit(limit);
         double radius = (radiusM == null || radiusM <= 0) ? 3_000.0 : Math.min(radiusM, MAX_RADIUS_M);
 
@@ -102,7 +111,7 @@ public class BarService {
                 .map(b -> new Scored(b, distanceCalculator.distanceMeters(
                         lat, lng, b.getLat().doubleValue(), b.getLng().doubleValue())))
                 .filter(x -> x.meters() <= radius)                     // 박스 모서리 위양성 제거
-                .filter(x -> matches(x.bar(), mood, style))
+                .filter(x -> matches(x.bar(), mood, style, area))
                 .sorted(Comparator.comparingDouble(Scored::meters))
                 .limit(size)
                 .map(x -> BarListItemDto.of(x.bar(), round1(x.meters() / 1000.0)))  // FE 는 km 를 기대한다
@@ -132,11 +141,13 @@ public class BarService {
     public BarTagsDto tags() {
         Map<String, Long> moods = new LinkedHashMap<>();
         Map<String, Long> styles = new LinkedHashMap<>();
+        Map<String, Long> areas = new LinkedHashMap<>();
         for (Bar b : barRepository.findByStatusOrderByFeaturedWeightDesc(ACTIVE, PageRequest.of(0, 500))) {
             b.getMoods().forEach(m -> moods.merge(m, 1L, Long::sum));
             b.getStyles().forEach(st -> styles.merge(st, 1L, Long::sum));
+            if (!isBlank(b.getArea())) areas.merge(b.getArea().strip(), 1L, Long::sum);
         }
-        return new BarTagsDto(ranked(moods), ranked(styles));
+        return new BarTagsDto(ranked(moods), ranked(styles), ranked(areas));
     }
 
     private static List<BarTagsDto.TagCount> ranked(Map<String, Long> counts) {
@@ -146,9 +157,10 @@ public class BarService {
                 .toList();
     }
 
-    private static boolean matches(Bar b, String mood, String style) {
+    private static boolean matches(Bar b, String mood, String style, String area) {
         return (isBlank(mood) || b.getMoods().contains(mood.strip()))
-                && (isBlank(style) || b.getStyles().contains(style.strip()));
+                && (isBlank(style) || b.getStyles().contains(style.strip()))
+                && (isBlank(area) || area.strip().equals(b.getArea() == null ? null : b.getArea().strip()));
     }
 
     private static boolean isBlank(String s) {

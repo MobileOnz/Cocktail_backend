@@ -27,8 +27,10 @@ public class PartnerStatsService {
                 " (SELECT COUNT(*) FROM drink_log WHERE bar_id = ? AND created_at > now() - interval '30 days') AS logs_30d, " +
                 " (SELECT COUNT(*) FROM drink_log WHERE bar_id = ?) AS logs_total, " +
                 " (SELECT COUNT(DISTINCT member_id) FROM bar_visit_session WHERE bar_id = ? AND issued_at > now() - interval '30 days') AS qr_visitors_30d, " +
-                " (SELECT COUNT(*) FROM bar_visit WHERE bar_id = ?) AS saved_visits",
-                barId, barId, barId, barId, barId, barId);
+                " (SELECT COUNT(*) FROM bar_visit WHERE bar_id = ?) AS saved_visits, " +
+                " (SELECT COUNT(*) FROM bar_share_event WHERE bar_id = ? AND kind = 'VIEW' AND created_at > now() - interval '30 days') AS share_views_30d, " +
+                " (SELECT COUNT(*) FROM bar_share_event WHERE bar_id = ? AND kind <> 'VIEW' AND created_at > now() - interval '30 days') AS share_taps_30d",
+                barId, barId, barId, barId, barId, barId, barId, barId);
     }
 
     public List<Map<String, Object>> topDrinks(long barId) {

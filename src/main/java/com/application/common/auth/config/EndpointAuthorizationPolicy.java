@@ -85,6 +85,7 @@ public final class EndpointAuthorizationPolicy {
             "^/api/v2/app/version$",
 
             "^/b/[a-z0-9-]+$",                          // 바 공유 페이지 (웹 미리보기)
+            "^/b/[a-z0-9-]+/go$",                       // 공유 페이지 버튼(집계 후 앱·스토어로)
             "^/v/[a-z0-9-]+$",                          // 매장 QR 을 앱 밖 카메라로 찍었을 때 → /b/ 로
             "^/api/v2/drink-logs/cocktail-options$",    // 체크인 잔 고르기 목록
 

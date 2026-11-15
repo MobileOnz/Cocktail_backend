@@ -56,7 +56,49 @@ public class AdminBarService {
             String phone, String tagline, String description, String heroImage, String status,
             List<String> moods, List<String> styles, String priceBand, Boolean partner, Integer openedYear,
             String heritage, String signature, Boolean soloFriendly, String seating, String bartender,
-            String notice, Double featuredWeight) {}
+            String notice, Double featuredWeight,
+            String hoursMon, String hoursTue, String hoursWed, String hoursThu, String hoursFri, String hoursSat,
+            String hoursSun) {}
+
+    /** 요일 키 순서. 앱(lib/barHours.ts)과 같다. */
+    public static final List<String> DAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
+
+    /**
+     * 요일별 입력을 hours jsonb 로. 칸마다 "19:00-02:00" 이나 "휴무"(쉼·closed 도 받음).
+     * 비운 요일은 넣지 않는다(앱은 '영업시간 정보 없음'으로 본다). 모두 비우면 null.
+     * 새벽 영업은 끝 시각이 시작보다 작게 적는다(19:00-02:00). 앱이 다음 날로 넘겨 계산한다.
+     */
+    static String hoursJson(BarForm f) {
+        String[] in = {f.hoursMon(), f.hoursTue(), f.hoursWed(), f.hoursThu(), f.hoursFri(), f.hoursSat(), f.hoursSun()};
+        java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < 7; i++) {
+            String v = in[i] == null ? "" : in[i].strip().replace('~', '-').replace(" ", "");
+            if (v.isEmpty()) continue;
+            if (v.equals("휴무") || v.equals("쉼") || v.equalsIgnoreCase("closed")) {
+                m.put(DAYS.get(i), "closed");
+                continue;
+            }
+            // "19:00-02:00", "1900-0200", "19시-2시", "19시30분-2시" 를 모두 받는다
+            java.util.regex.Matcher mt = java.util.regex.Pattern.compile(
+                    "^(\\d{1,2})(?:[:시]?(\\d{2})분?|시)?-(\\d{1,2})(?:[:시]?(\\d{2})분?|시)?$").matcher(v);
+            if (!mt.matches()) {
+                throw new IllegalArgumentException("영업시간은 19:00-02:00 처럼 적거나 '휴무'라고 적어 주세요: " + in[i]);
+            }
+            int sh = Integer.parseInt(mt.group(1)), eh = Integer.parseInt(mt.group(3));
+            if (sh > 24 || eh > 24) {
+                throw new IllegalArgumentException("시각은 24시까지만 적을 수 있어요: " + in[i]);
+            }
+            String sm = mt.group(2) == null ? "00" : mt.group(2), em = mt.group(4) == null ? "00" : mt.group(4);
+            m.put(DAYS.get(i), String.format("%02d:%s-%02d:%s", sh, sm, eh, em));
+        }
+        return m.isEmpty() ? null : toJsonMap(m);
+    }
+
+    private static String toJsonMap(java.util.Map<String, String> m) {
+        StringBuilder sb = new StringBuilder("{");
+        m.forEach((k, v) -> sb.append(sb.length() > 1 ? "," : "").append('"').append(k).append("\":\"").append(v).append('"'));
+        return sb.append('}').toString();
+    }
 
     public List<String> moodChoices() {
         return merge(MOOD_VOCAB, jdbc.queryForList(
@@ -114,7 +156,7 @@ public class AdminBarService {
                 "UPDATE bar SET name_ko=?, name_en=?, address=?, lat=?, lng=?, phone=?, description=?, hero_image=?, " +
                 "status=?, area=?, tagline=?, moods=?::jsonb, styles=?::jsonb, price_band=?, is_partner=?, opened_year=?, " +
                 "heritage=?, signature=?, solo_friendly=?, seating=?, bartender=?, notice=?, featured_weight=?, " +
-                "updated_at=now() WHERE id=?",
+                "hours=?::jsonb, updated_at=now() WHERE id=?",
                 f.nameKo().strip(), blankToNull(f.nameEn()), f.address().strip(), f.lat(), f.lng(), blankToNull(f.phone()),
                 blankToNull(f.description()), blankToNull(f.heroImage()),
                 f.status() == null || f.status().isBlank() ? "ACTIVE" : f.status(),
@@ -122,7 +164,7 @@ public class AdminBarService {
                 blankToNull(f.priceBand()), Boolean.TRUE.equals(f.partner()), f.openedYear(),
                 blankToNull(f.heritage()), blankToNull(f.signature()), f.soloFriendly(), blankToNull(f.seating()),
                 blankToNull(f.bartender()), blankToNull(f.notice()),
-                f.featuredWeight() == null ? 0.0 : f.featuredWeight(), id);
+                f.featuredWeight() == null ? 0.0 : f.featuredWeight(), hoursJson(f), id);
     }
 
     /** 파트너(사장님)가 직접 고칠 수 있는 칸만. 이름·주소·노출 순서·파트너 여부는 운영팀만 바꾼다. */

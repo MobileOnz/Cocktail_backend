@@ -28,6 +28,14 @@
             <div class="muted">지금까지</div></div>
     </div>
 
+    <h2>공유 링크로 온 손님 <span class="muted" style="font-weight:400;font-size:14px">최근 30일</span></h2>
+    <div class="grid4">
+        <div class="stat"><div class="muted">바 페이지를 본 사람</div><div class="big" th:text="${summary.share_views_30d}">0</div>
+            <div class="muted">인스타 프로필·스토리에 건 링크로</div></div>
+        <div class="stat"><div class="muted">앱 열기·설치로 넘어간 사람</div><div class="big" th:text="${summary.share_taps_30d}">0</div></div>
+    </div>
+    <p class="muted">링크를 인스타 프로필에 걸어 두면 숫자가 쌓여요. 내 바 링크는 위의 '손님에게 보이는 페이지'예요.</p>
+
     <div class="grid2" style="margin-top:12px">
         <div class="card">
             <h3>많이 기록된 잔</h3>

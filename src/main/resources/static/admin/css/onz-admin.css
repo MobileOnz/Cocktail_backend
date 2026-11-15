@@ -291,3 +291,10 @@ body.login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 
 .login__form h1 { margin-bottom: 20px; }
 .login__form button { width: 100%; padding: 12px; margin-top: 4px; }
 @media (max-width: 760px) { body.login { grid-template-columns: 1fr; } .login__side { padding: 28px 24px; gap: 24px; } }
+
+/* 영업시간 7칸 (바 폼) */
+.hours { border: 0; padding: 0; margin: 18px 0 0; }
+.hours legend { font-weight: 600; margin-bottom: 8px; }
+.hours__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; }
+.hours__grid label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.hours__grid input { flex: 1; min-width: 0; }

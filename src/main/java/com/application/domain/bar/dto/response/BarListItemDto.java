@@ -30,14 +30,17 @@ public record BarListItemDto(
         List<String> styles,
         String tagline,
         String priceBand,
-        boolean isPartner
+        boolean isPartner,
+        String area,                 // 동네. 목록 필터·카드 표기 (2026-11-15)
+        java.util.Map<String, String> hours  // 요일별 "19:00-02:00" | "closed". 앱이 '지금 영업 중'을 계산한다
 ) {
     public static BarListItemDto of(Bar bar, Double distanceKm) {
         return new BarListItemDto(
                 bar.getId(), bar.getSlug(), bar.getNameKo(), bar.getNameEn(),
                 bar.getAddress(), bar.getHeroImage(), bar.getStatus(),
                 bar.getFeaturedWeight(), distanceKm, bar.getUpdatedAt(),
-                bar.getMoods(), bar.getStyles(), bar.getTagline(), bar.getPriceBand(), bar.isPartner()
+                bar.getMoods(), bar.getStyles(), bar.getTagline(), bar.getPriceBand(), bar.isPartner(),
+                bar.getArea(), bar.getHours()
         );
     }
 }

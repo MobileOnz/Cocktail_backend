@@ -79,6 +79,7 @@ class EndpointAuthorizationContractTest {
         m.put("/api/v2/monitoring/onboarding", Tier.PUBLIC);
         m.put("/api/v2/monitoring/onboarding/status", Tier.PUBLIC);
         m.put("/b/1", Tier.PUBLIC);
+        m.put("/b/1/go", Tier.PUBLIC);
         m.put("/v/1", Tier.PUBLIC);
         m.put("/api/v2/drink-logs/cocktail-options", Tier.PUBLIC);                             // 바 공유 웹 페이지
         // ── OPTIONAL ──

@@ -139,6 +139,18 @@
                             <option value="false" th:selected="${bar['solo_friendly'] == false}">아니요</option>
                         </select></label>
                 </div>
+                <fieldset class="hours">
+                    <legend>영업시간 <span class="help">19:00-02:00 처럼 적어요. 쉬는 날은 '휴무'. 모르면 비워 두세요. 앱에 '지금 열려 있어요'로 보여요</span></legend>
+                    <div class="hours__grid">
+                        <label>월 <input type="text" name="hoursMon" th:value="${hours['mon']}" placeholder="19:00-02:00"/></label>
+                        <label>화 <input type="text" name="hoursTue" th:value="${hours['tue']}"/></label>
+                        <label>수 <input type="text" name="hoursWed" th:value="${hours['wed']}"/></label>
+                        <label>목 <input type="text" name="hoursThu" th:value="${hours['thu']}"/></label>
+                        <label>금 <input type="text" name="hoursFri" th:value="${hours['fri']}"/></label>
+                        <label>토 <input type="text" name="hoursSat" th:value="${hours['sat']}"/></label>
+                        <label>일 <input type="text" name="hoursSun" th:value="${hours['sun']}" placeholder="휴무"/></label>
+                    </div>
+                </fieldset>
             </div>
         </section>
 

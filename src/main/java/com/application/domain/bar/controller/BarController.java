@@ -40,10 +40,11 @@ public class BarController {
             @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng,
             @RequestParam(required = false) String mood,
-            @RequestParam(required = false) String style) {
+            @RequestParam(required = false) String style,
+            @RequestParam(required = false) String area) {
 
         return ResponseEntity.ok(
-                ResponseDto.onSuccess("바 목록 조회 성공", barService.getBars(sort, limit, lat, lng, mood, style)));
+                ResponseDto.onSuccess("바 목록 조회 성공", barService.getBars(sort, limit, lat, lng, mood, style, area)));
     }
 
     @Operation(summary = "무드·스타일 태그", description = "바 탭 칩 재료. 영업 중인 바에 붙은 태그만, 많이 쓰인 순")
@@ -60,10 +61,11 @@ public class BarController {
             @RequestParam(required = false, defaultValue = "3000") Double radiusM,
             @RequestParam(required = false, defaultValue = "30") Integer limit,
             @RequestParam(required = false) String mood,
-            @RequestParam(required = false) String style) {
+            @RequestParam(required = false) String style,
+            @RequestParam(required = false) String area) {
 
         return ResponseEntity.ok(
-                ResponseDto.onSuccess("주변 바 조회 성공", barService.nearby(lat, lng, radiusM, limit, mood, style)));
+                ResponseDto.onSuccess("주변 바 조회 성공", barService.nearby(lat, lng, radiusM, limit, mood, style, area)));
     }
 
     @Operation(summary = "바 상세", description = "로그인 시 isVisited 반영")

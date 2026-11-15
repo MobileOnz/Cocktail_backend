@@ -34,6 +34,7 @@ public class AdminBarController {
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("bar", Map.of());
+        model.addAttribute("hours", Map.of());
         model.addAttribute("mode", "create");
         addChoices(model, List.of(), List.of());
         return "admin/bar/form";
@@ -43,6 +44,7 @@ public class AdminBarController {
     public String editForm(@PathVariable long id, Model model) {
         Map<String, Object> bar = bars.getBar(id);
         model.addAttribute("bar", bar);
+        model.addAttribute("hours", jsonMap(bar.get("hours")));
         model.addAttribute("mode", "edit");
         addChoices(model, jsonList(bar.get("moods")), jsonList(bar.get("styles")));
         return "admin/bar/form";
@@ -53,6 +55,20 @@ public class AdminBarController {
         model.addAttribute("styleChoices", bars.styleChoices());
         model.addAttribute("selectedMoods", moods);
         model.addAttribute("selectedStyles", styles);
+    }
+
+    /** hours jsonb → {"mon":"19:00-02:00"}. 'closed' 는 폼에 '휴무'로 보인다. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> jsonMap(Object v) {
+        if (v == null) return Map.of();
+        try {
+            Map<String, String> m = new com.fasterxml.jackson.databind.ObjectMapper().readValue(v.toString(), Map.class);
+            Map<String, String> out = new java.util.HashMap<>();
+            m.forEach((k, val) -> out.put(k, "closed".equals(val) ? "휴무" : val));
+            return out;
+        } catch (Exception e) {
+            return Map.of();
+        }
     }
 
     /** jsonb 컬럼은 JDBC 로 PGobject/String 으로 온다. */
