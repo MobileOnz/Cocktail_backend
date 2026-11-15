@@ -15,10 +15,10 @@
         <div class="card">
             <div th:if="${active != null}">
                 <p>현재 활성 버전 <span class="big" th:text="${active.key_version}">1</span></p>
-                <p class="muted">서명 페이로드 (앱 스캔 계약 <code>slug.keyVersion.HMAC</code>):</p>
-                <p><textarea readonly style="width:100%;min-height:60px" th:text="${payload}"></textarea></p>
+                <p><img th:src="${qrImage}" alt="매장 QR" style="width:180px;height:180px;image-rendering:pixelated"/></p>
+                <p class="muted">손님이 ONZ 앱으로 찍으면 방문 인증과 단톡방이 열려요. 휴대폰 기본 카메라로 찍으면 바 소개 페이지로 가요.</p>
                 <a th:href="@{/admin/bars/{id}/qr/placard(id=${bar['id']})}" target="_blank">
-                    <button type="button">🖨 인쇄용 플래카드 (PDF 저장)</button></a>
+                    <button type="button">인쇄용 플래카드 열기</button></a>
             </div>
             <p th:if="${active == null}" class="muted">아직 발급된 활성 플래카드가 없습니다.</p>
 
@@ -27,7 +27,7 @@
                   hx-target="#active-block" hx-swap="outerHTML"
                   hx-confirm="발급/회전 시 기존 인쇄물은 무효화됩니다. 진행할까요?">
                 <label>라벨 <input type="text" name="label" placeholder="테이블 A"/></label>
-                <button type="submit" th:text="${active != null} ? '🔄 회전(재발급)' : '+ 발급'">발급</button>
+                <button type="submit" th:text="${active != null} ? '다시 발급' : '발급하기'">발급</button>
             </form>
         </div>
     </div>

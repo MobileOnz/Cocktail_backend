@@ -16,4 +16,16 @@ public class BarShareLinks {
     public String forSlug(String slug) {
         return base + "/b/" + slug;
     }
+
+    /**
+     * 매장 QR 에 넣는 링크. payload 는 {slug}.{keyVersion}.{sig}.
+     * 앱은 slug·k·s 를 다시 붙여 원시 페이로드로 검증하고, 앱 밖 카메라는 /v/{slug} → 공유 페이지로 간다.
+     */
+    public String forScan(String payload) {
+        String[] p = payload.split("\\.", 3);
+        if (p.length != 3) {
+            throw new IllegalArgumentException("QR 페이로드 형식이 아닙니다");
+        }
+        return base + "/v/" + p[0] + "?k=" + p[1] + "&s=" + p[2];
+    }
 }

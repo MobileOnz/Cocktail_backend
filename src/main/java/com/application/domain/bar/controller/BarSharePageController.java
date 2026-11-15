@@ -31,6 +31,18 @@ public class BarSharePageController {
     @Value("${onz.app-version.android.store-url:https://play.google.com/store/apps/details?id=com.cocktail_front}")
     private String androidStoreUrl;
 
+    /**
+     * 매장 QR 을 앱 밖(휴대폰 기본 카메라)에서 찍었을 때. 체크인은 앱에서만 되므로
+     * 서명(k·s)은 버리고 바 공유 페이지(앱 열기·설치 버튼)로 넘긴다.
+     */
+    @GetMapping("/v/{slug}")
+    public String scanFallback(@PathVariable String slug) {
+        if (!slug.matches("[a-z0-9-]+")) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return "redirect:/b/" + slug;
+    }
+
     @GetMapping("/b/{slug}")
     public String page(@PathVariable String slug, Model model) {
         Bar bar = barRepository.findBySlugAndStatus(slug, "ACTIVE")
