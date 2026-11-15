@@ -45,6 +45,17 @@ public class AdminStoryService {
         KINDS.put("NEWS", "뉴스");
     }
 
+    /**
+     * 소분류를 비웠을 때 앱 칩에 나갈 라벨. 비워 두면 앱이 '뉴스'로 그려서,
+     * 바 탐방기가 홈에 '뉴스'로 보였다(2026-11-15 운영 시뮬레이션에서 발견).
+     */
+    static final Map<String, String> DEFAULT_LABELS = Map.of(
+            "STORY", "스토리",
+            "GUIDE", "가이드",
+            "BAR_PICK", "탐방기",
+            "BAR_STORY", "바텐더 노트",
+            "NEWS", "뉴스");
+
     private final MagazineArticleRepository repository;
     private final com.application.domain.bar.repository.BarRepository barRepository;
 
@@ -157,7 +168,8 @@ public class AdminStoryService {
         MarkdownBlocks.Result r = MarkdownBlocks.toBlocks(markdown);
         a.setTitle(title.strip());
         a.setDek(blankToNull(summary));
-        a.setSubcategory(blankToNull(subcategory));
+        String label = blankToNull(subcategory);
+        a.setSubcategory(label != null ? label : DEFAULT_LABELS.get(a.getCategory()));
         a.setAuthorName(blankToNull(authorName));
         a.setAuthorBio(blankToNull(authorBio));
         a.setContent(fillBarCards(r.contentJson()));
