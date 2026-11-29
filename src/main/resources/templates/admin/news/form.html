@@ -56,6 +56,19 @@
             </div>
         </section>
 
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>영상</h2>
+                <p>영상 링크를 넣으면 앱 글 맨 위에서 영상이 재생돼요. 영상만 올릴 땐 본문을 비워도 돼요.</p>
+            </div>
+            <div class="form-section__body">
+                <label>유튜브·인스타 링크 <span class="help">공유 버튼으로 복사한 주소 그대로</span>
+                    <input type="url" name="videoUrl" th:value="${news['video_url']}"
+                           placeholder="https://youtu.be/… 또는 https://www.instagram.com/reel/…"/></label>
+                <p class="muted">유튜브는 썸네일이 자동으로 대표 사진이 돼요. 인스타는 본문에 사진을 한 장 넣어 주세요 — 없으면 목록에 사진 없이 보여요.</p>
+            </div>
+        </section>
+
         <section class="editor" data-editor>
             <div class="editor__bar">
                 <div class="editor__tools" role="toolbar" aria-label="본문 꾸미기">

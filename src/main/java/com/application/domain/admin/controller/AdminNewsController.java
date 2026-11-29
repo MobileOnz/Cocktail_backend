@@ -61,6 +61,7 @@ public class AdminNewsController {
                          @RequestParam String title,
                          @RequestParam(required = false) String summary,
                          @RequestParam(required = false) String content_,
+                         @RequestParam(required = false) String videoUrl,
                          @RequestParam(required = false) String source,
                          @RequestParam(required = false) String authorBio,
                          @RequestParam(required = false) String publishedAt,
@@ -70,7 +71,7 @@ public class AdminNewsController {
                          jakarta.servlet.http.HttpServletResponse response) {
         try {
             LocalDateTime pub = parseDateTime(publishedAt);
-            long id = content.createArticle(kind, subcategory, title, summary, content_, source, authorBio, pub, publish);
+            long id = content.createArticle(kind, subcategory, title, summary, content_, videoUrl, source, authorBio, pub, publish);
             audit.log("CREATE", "magazine", id, null,
                     Map.of("title", title, "kind", kind, "publish", publish, "publishedAt", String.valueOf(pub)));
             // 새로 만든 뒤 같은 폼에서 또 누르면 하나 더 생긴다 → 목록으로 보낸다 (htmx 가 HX-Redirect 를 따른다)
@@ -88,6 +89,7 @@ public class AdminNewsController {
                          @RequestParam String title,
                          @RequestParam(required = false) String summary,
                          @RequestParam(required = false) String content_,
+                         @RequestParam(required = false) String videoUrl,
                          @RequestParam(required = false) String source,
                          @RequestParam(required = false) String authorBio,
                          @RequestParam(required = false) String publishedAt,
@@ -99,7 +101,7 @@ public class AdminNewsController {
             boolean blank = publishedAt == null || publishedAt.isBlank();
             LocalDateTime pub = blank && before.get("published_at") instanceof LocalDateTime prev
                     ? prev : parseDateTime(publishedAt);
-            content.updateArticle(id, kind, subcategory, title, summary, content_, source, authorBio, pub, publish);
+            content.updateArticle(id, kind, subcategory, title, summary, content_, videoUrl, source, authorBio, pub, publish);
             audit.log("UPDATE", "magazine", id, Map.of("title", String.valueOf(before.get("title"))),
                     Map.of("title", title, "kind", kind, "publish", publish));
             return result(model, true, publish ? "저장했어요 (발행 중)" : "저장했어요 (임시저장 — 앱에는 안 보여요)");
