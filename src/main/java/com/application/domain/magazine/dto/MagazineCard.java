@@ -18,5 +18,6 @@ public record MagazineCard(
         String sourceUrl,      // 항상 null (호환용)
         LocalDateTime publishedAt,
         Integer viewCount,
-        List<String> tags
+        List<String> tags,
+        String videoUrl        // 유튜브·인스타 링크. 없으면 null (#154)
 ) {}
