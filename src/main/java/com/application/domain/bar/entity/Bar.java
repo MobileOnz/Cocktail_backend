@@ -9,6 +9,8 @@ import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -62,6 +64,50 @@ public class Bar {
 
     @Column(name = "featured_weight", nullable = false)
     private Double featuredWeight;
+
+    // ── 프로필 (V26, #149). 인터뷰지 항목과 1:1 ──
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "moods", columnDefinition = "jsonb", nullable = false)
+    private List<String> moods = new ArrayList<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "styles", columnDefinition = "jsonb", nullable = false)
+    private List<String> styles = new ArrayList<>();
+
+    @Column(name = "tagline", length = 120)
+    private String tagline;
+
+    @Column(name = "price_band", length = 60)
+    private String priceBand;
+
+    @Column(name = "is_partner", nullable = false)
+    private boolean partner;
+
+    @Column(name = "opened_year")
+    private Integer openedYear;
+
+    @Column(name = "heritage", columnDefinition = "text")
+    private String heritage;
+
+    @Column(name = "signature", length = 100)
+    private String signature;
+
+    @Column(name = "solo_friendly")
+    private Boolean soloFriendly;
+
+    @Column(name = "seating", length = 100)
+    private String seating;
+
+    @Column(name = "bartender", length = 120)
+    private String bartender;
+
+    // ── V28: 동네·사장님 공지 ──
+    @Column(name = "area", length = 40)
+    private String area;
+
+    @Column(name = "notice", length = 300)
+    private String notice;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

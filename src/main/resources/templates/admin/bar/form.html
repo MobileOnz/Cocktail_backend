@@ -1,40 +1,183 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments/head :: head('바 편집 · ONZ Admin')}"></head>
-<body>
+<head th:replace="~{admin/fragments/head :: head(${mode == 'create'} ? '새 바 · ONZ 운영' : ${bar['name_ko']} + ' · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
-    <nav><a th:href="@{/admin/bars}">← 바 목록</a></nav>
-    <h1 th:text="${mode == 'create'} ? '새 바' : '바 수정'">바</h1>
+    <nav><a th:href="@{/admin/bars}">바 목록</a></nav>
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '새 바 등록' : ${bar['name_ko']}">바</h1>
+            <p th:if="${mode == 'create'}">이름·주소·위치만 채우면 등록돼요. 나머지는 아는 만큼 적고 나중에 채워도 됩니다.</p>
+            <p th:if="${mode != 'create'}">공유 링크 <a th:href="@{/b/{s}(s=${bar['slug']})}" target="_blank"
+                                                  th:text="'onz-cocktail.kr/onz/b/' + ${bar['slug']}">링크</a></p>
+        </div>
+    </div>
 
-    <form class="card"
-          th:attr="hx-post=${mode == 'create'} ? @{/admin/bars} : @{/admin/bars/{id}(id=${bar['id']})}"
+    <form th:attr="hx-post=${mode == 'create'} ? @{/admin/bars} : @{/admin/bars/{id}(id=${bar['id']})}"
           hx-target="#result" hx-swap="innerHTML">
-        <p><label>slug (고유)<br/>
-            <input type="text" name="slug" style="width:100%"
-                   th:value="${bar['slug']}" th:readonly="${mode != 'create'}" required/></label></p>
-        <p><label>이름(한글)<br/><input type="text" name="nameKo" style="width:100%"
-                                     th:value="${bar['name_ko']}" required/></label></p>
-        <p><label>이름(영문)<br/><input type="text" name="nameEn" style="width:100%"
-                                     th:value="${bar['name_en']}"/></label></p>
-        <p><label>주소<br/><input type="text" name="address" style="width:100%"
-                                th:value="${bar['address']}"/></label></p>
-        <p>
-            <label>위도 <input type="number" step="0.0000001" name="lat" th:value="${bar['lat']}"/></label>
-            &nbsp;<label>경도 <input type="number" step="0.0000001" name="lng" th:value="${bar['lng']}"/></label>
-        </p>
-        <p><label>전화 <input type="text" name="phone" th:value="${bar['phone']}"/></label></p>
-        <p><label>대표 이미지 URL<br/><input type="text" name="heroImage" style="width:100%"
-                                         th:value="${bar['hero_image']}"/></label></p>
-        <p><label>상태
-            <select name="status">
-                <option th:each="s : ${ {'ACTIVE','CLOSED','HIDDEN'} }"
-                        th:value="${s}" th:text="${s}"
-                        th:selected="${bar['status'] != null and bar['status'] == s}">ACTIVE</option>
-            </select></label></p>
-        <p><label>설명<br/><textarea name="description" th:text="${bar['description']}"></textarea></label></p>
-        <button type="submit" th:text="${mode == 'create'} ? '생성' : '저장'">저장</button>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>기본 정보</h2>
+                <p>앱 목록과 바 페이지 맨 위에 보이는 정보예요.</p>
+            </div>
+            <div class="form-section__body">
+                <div class="grid2">
+                    <label>바 이름 (한글)<input type="text" name="nameKo" th:value="${bar['name_ko']}" required/></label>
+                    <label>영문 이름<input type="text" name="nameEn" th:value="${bar['name_en']}"/></label>
+                    <label>동네 <span class="help">논현, 성수, 을지로처럼</span>
+                        <input type="text" name="area" th:value="${bar['area']}" list="area-list"/></label>
+                    <label>앱 노출
+                        <select name="status">
+                            <option value="ACTIVE" th:selected="${bar['status'] == null or bar['status'] == 'ACTIVE'}">보이기</option>
+                            <option value="HIDDEN" th:selected="${bar['status'] == 'HIDDEN'}">숨기기 (준비 중)</option>
+                            <option value="CLOSED" th:selected="${bar['status'] == 'CLOSED'}">폐업</option>
+                        </select></label>
+                </div>
+                <datalist id="area-list">
+                    <option value="논현"/><option value="성수"/><option value="을지로"/><option value="청담"/>
+                    <option value="한남"/><option value="연남"/><option value="종로"/><option value="이태원"/>
+                </datalist>
+                <label>한 줄 소개 <span class="help">목록 카드에 보여요. 120자까지</span>
+                    <input type="text" name="tagline" maxlength="120" th:value="${bar['tagline']}"
+                           placeholder="막차를 놓친 밤에 들르는 정류장"/></label>
+                <label th:if="${mode == 'create'}">링크 주소 <span class="help">비우면 영문 이름으로 만들어요. 영문 소문자·숫자·하이픈</span>
+                    <input type="text" name="slug" pattern="[a-z0-9-]*" placeholder="jeongryujang"/></label>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>위치</h2>
+                <p>주소를 적고 위치 찾기를 누르면 지도 좌표가 채워져요. 핀이 맞는지 지도에서 꼭 확인해 주세요.</p>
+            </div>
+            <div class="form-section__body">
+                <label>주소<input type="text" name="address" th:value="${bar['address']}"
+                                placeholder="서울 강남구 도산대로55길 15" required/></label>
+                <p><button type="button" class="ghost" data-geocode>주소로 위치 찾기</button>
+                    <span class="muted" data-geocode-result></span></p>
+                <div class="grid2">
+                    <label>위도<input type="number" step="0.0000001" name="lat" th:value="${bar['lat']}"/></label>
+                    <label>경도<input type="number" step="0.0000001" name="lng" th:value="${bar['lng']}"/></label>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>대표 사진</h2>
+                <p>가로 사진이 잘 어울려요. 큰 사진은 자동으로 줄여요.</p>
+            </div>
+            <div class="form-section__body">
+                <input type="hidden" name="heroImage" th:value="${bar['hero_image']}"/>
+                <div data-upload data-target="heroImage" data-subdir="bars"></div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>무드와 스타일</h2>
+                <p>앱의 "오늘 밤 어떤 분위기?" 필터에 쓰여요. 두세 개가 적당해요.</p>
+            </div>
+            <div class="form-section__body">
+                <div data-chips="moods">
+                    <label style="margin-bottom:0">무드</label>
+                    <div class="chiplist">
+                        <label class="chip" th:each="m : ${moodChoices}">
+                            <input type="checkbox" name="moods" th:value="${m}" th:checked="${selectedMoods.contains(m)}"/>
+                            <span th:text="${m}">무드</span></label>
+                    </div>
+                    <div class="chip-add"><input type="text" placeholder="목록에 없는 무드"/><button type="button" class="ghost">추가</button></div>
+                </div>
+                <div data-chips="styles">
+                    <label style="margin-bottom:0">스타일</label>
+                    <div class="chiplist">
+                        <label class="chip" th:each="st : ${styleChoices}">
+                            <input type="checkbox" name="styles" th:value="${st}" th:checked="${selectedStyles.contains(st)}"/>
+                            <span th:text="${st}">스타일</span></label>
+                    </div>
+                    <div class="chip-add"><input type="text" placeholder="목록에 없는 스타일"/><button type="button" class="ghost">추가</button></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>바 이야기</h2>
+                <p>바 페이지 본문이에요. 인터뷰에서 들은 이야기를 그대로 옮겨도 좋아요.</p>
+            </div>
+            <div class="form-section__body">
+                <label>소개<textarea name="description" th:text="${bar['description']}"></textarea></label>
+                <label>이름의 유래와 역사 <span class="help">문단은 빈 줄로 나눠요</span>
+                    <textarea name="heritage" th:text="${bar['heritage']}"></textarea></label>
+                <div class="grid2">
+                    <label>대표 한 잔<input type="text" name="signature" th:value="${bar['signature']}"/></label>
+                    <label>바텐더<input type="text" name="bartender" th:value="${bar['bartender']}"/></label>
+                    <label>문 연 해<input type="number" name="openedYear" min="1900" max="2100" th:value="${bar['opened_year']}"/></label>
+                    <label>전화<input type="text" name="phone" th:value="${bar['phone']}"/></label>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>이용 정보</h2>
+                <p>처음 가는 손님이 가장 궁금해하는 것들이에요.</p>
+            </div>
+            <div class="form-section__body">
+                <div class="grid2">
+                    <label>가격대 <span class="help">칵테일 1.8~2.5만 원처럼</span>
+                        <input type="text" name="priceBand" th:value="${bar['price_band']}"/></label>
+                    <label>좌석 <span class="help">바 좌석 8, 테이블 3처럼</span>
+                        <input type="text" name="seating" th:value="${bar['seating']}"/></label>
+                    <label>혼자 가도 좋은가요?
+                        <select name="soloFriendly">
+                            <option value="" th:selected="${bar['solo_friendly'] == null}">모름</option>
+                            <option value="true" th:selected="${bar['solo_friendly'] == true}">네</option>
+                            <option value="false" th:selected="${bar['solo_friendly'] == false}">아니요</option>
+                        </select></label>
+                </div>
+                <fieldset class="hours">
+                    <legend>영업시간 <span class="help">19:00-02:00 처럼 적어요. 쉬는 날은 '휴무'. 모르면 비워 두세요. 앱에 '지금 열려 있어요'로 보여요</span></legend>
+                    <div class="hours__grid">
+                        <label>월 <input type="text" name="hoursMon" th:value="${hours['mon']}" placeholder="19:00-02:00"/></label>
+                        <label>화 <input type="text" name="hoursTue" th:value="${hours['tue']}"/></label>
+                        <label>수 <input type="text" name="hoursWed" th:value="${hours['wed']}"/></label>
+                        <label>목 <input type="text" name="hoursThu" th:value="${hours['thu']}"/></label>
+                        <label>금 <input type="text" name="hoursFri" th:value="${hours['fri']}"/></label>
+                        <label>토 <input type="text" name="hoursSat" th:value="${hours['sat']}"/></label>
+                        <label>일 <input type="text" name="hoursSun" th:value="${hours['sun']}" placeholder="휴무"/></label>
+                    </div>
+                </fieldset>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>운영</h2>
+                <p>파트너 여부와 노출 순서, 사장님 공지예요.</p>
+            </div>
+            <div class="form-section__body">
+                <label class="inline"><input type="checkbox" name="partner" value="true" th:checked="${bar['is_partner'] == true}"/>
+                    ONZ 파트너 (앱에 배지 표시, QR 단톡 사용)</label>
+                <div class="grid2" style="margin-top:14px">
+                    <label>노출 순서 <span class="help">클수록 위에. 보통 0</span>
+                        <input type="number" step="1" name="featuredWeight" th:value="${bar['featured_weight'] ?: 0}"/></label>
+                </div>
+                <label>사장님 공지 <span class="help">이벤트·게스트 바텐더·휴무. 바 페이지에 보여요. 300자까지</span>
+                    <input type="text" name="notice" maxlength="300" th:value="${bar['notice']}"/></label>
+            </div>
+        </section>
+
+        <div class="savebar">
+            <div class="result" id="result"></div>
+            <a th:href="@{/admin/bars}" class="btn ghost">취소</a>
+            <button type="submit" th:text="${mode == 'create'} ? '바 등록하기' : '변경 저장'">저장</button>
+        </div>
     </form>
-    <div id="result"></div>
+</div>
 </div>
 </body>
 </html>

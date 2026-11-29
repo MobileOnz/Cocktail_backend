@@ -1,35 +1,108 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments/head :: head('뉴스 편집 · ONZ Admin')}"></head>
-<body>
+<head th:replace="~{admin/fragments/head :: head(${mode == 'create'} ? '새 글 · ONZ 운영' : '글 수정 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
-    <nav><a th:href="@{/admin/news}">← 뉴스 목록</a></nav>
-    <h1 th:text="${mode == 'create'} ? '새 뉴스' : '뉴스 수정'">뉴스</h1>
+    <nav><a th:href="@{/admin/news}">글 목록</a></nav>
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '새 글 쓰기' : ${news['title']}">글</h1>
+            <p>본문의 첫 사진이 대표 사진이 돼요. 바 카드를 넣으면 그 바 페이지에도 이 글이 함께 떠요.</p>
+        </div>
+    </div>
 
-    <!-- 생성이면 POST /admin/news, 수정이면 POST /admin/news/{id}. htmx로 제출 후 목록으로. -->
-    <form class="card"
-          th:attr="hx-post=${mode == 'create'} ? @{/admin/news} : @{/admin/news/{id}(id=${news['id']})}"
+    <form th:attr="hx-post=${mode == 'create'} ? @{/admin/news} : @{/admin/news/{id}(id=${news['id']})}"
           hx-target="#result" hx-swap="innerHTML">
-        <p><label>제목<br/><input type="text" name="title" style="width:100%"
-                                 th:value="${news['title']}" required/></label></p>
-        <p><label>요약<br/><input type="text" name="summary" style="width:100%"
-                                 th:value="${news['summary']}"/></label></p>
-        <p><label>카테고리
-            <select name="category">
-                <option th:each="c : ${ {'TREND','BEGINNER','EXPERT','WHISKY','CARTOON'} }"
-                        th:value="${c}" th:text="${c}"
-                        th:selected="${news['category'] != null and news['category'] == c}">TREND</option>
-            </select></label>
-            &nbsp;<label>출처 <input type="text" name="source" th:value="${news['source']}"/></label>
-        </p>
-        <p><label>예약 발행일시 (비우면 지금)
-            <input type="datetime-local" name="publishedAt"/></label>
-            <span class="muted">미래로 두면 예약 발행</span></p>
-        <p><label>본문 (마크다운)<br/>
-            <textarea name="content_" th:text="${news['content']}"></textarea></label></p>
-        <button type="submit" th:text="${mode == 'create'} ? '생성' : '저장'">저장</button>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>어떤 글인가요</h2>
+                <p>앱 매거진 탭에서 이 분류로 묶여 보여요.</p>
+            </div>
+            <div class="form-section__body">
+                <div class="grid2">
+                    <label>종류
+                        <select name="kind">
+                            <option th:each="k : ${kinds}" th:value="${k.key}" th:text="${k.value}"
+                                    th:selected="${news['kind'] == k.key}">스토리</option>
+                        </select></label>
+                    <label>소분류 <span class="help">앱에 칩으로 보여요</span>
+                        <input type="text" name="subcategory" th:value="${news['subcategory']}" list="sub-list"
+                               placeholder="입문, 홈바, 탐방기"/></label>
+                </div>
+                <datalist id="sub-list">
+                    <th:block th:each="entry : ${subcategories}">
+                        <option th:each="label : ${entry.value}" th:value="${label}" th:text="${kinds[entry.key]}"></option>
+                    </th:block>
+                </datalist>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>제목과 글쓴이</h2>
+                <p>요약은 목록과 글 맨 위에 한 줄로 보여요.</p>
+            </div>
+            <div class="form-section__body">
+                <label>제목<input type="text" name="title" th:value="${news['title']}" required/></label>
+                <label>요약<input type="text" name="summary" th:value="${news['summary']}"/></label>
+                <div class="grid2">
+                    <label>글쓴이<input type="text" name="source" th:value="${news['source']}" placeholder="작가 이름 또는 출처"/></label>
+                    <label>글쓴이 소개<input type="text" name="authorBio" th:value="${news['author_bio']}"
+                                          placeholder="논현 정류장 오너 바텐더"/></label>
+                </div>
+            </div>
+        </section>
+
+        <section class="editor" data-editor>
+            <div class="editor__bar">
+                <div class="editor__tools" role="toolbar" aria-label="본문 꾸미기">
+                    <button type="button" class="ghost small" data-wrap="heading">소제목</button>
+                    <button type="button" class="ghost small" data-wrap="bold">굵게</button>
+                    <button type="button" class="ghost small" data-wrap="quote">인용</button>
+                    <button type="button" class="ghost small" data-insert-image="content_">사진 넣기</button>
+                    <select data-insert-bar="content_" aria-label="바 카드 넣기">
+                        <option value="">바 카드 넣기</option>
+                        <option th:each="b : ${barOptions}" th:value="${b.slug}" th:text="${b.name_ko}">바</option>
+                    </select>
+                </div>
+                <div class="segments" role="tablist" style="margin:0">
+                    <a href="#" role="tab" aria-current="true" data-view="write">쓰기</a>
+                    <a href="#" role="tab" data-view="preview">미리보기</a>
+                </div>
+            </div>
+            <textarea name="content_" rows="24" aria-label="본문" th:text="${news['content']}"
+                      placeholder="첫 문단부터 쓰세요. 소제목·굵게·인용은 위 버튼으로 넣을 수 있어요."></textarea>
+            <div class="editor__preview" hidden></div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section__head">
+                <h2>공개</h2>
+                <p>임시저장한 글은 앱에 보이지 않아요. 예약 시간을 정하면 그때 공개돼요.</p>
+            </div>
+            <div class="form-section__body">
+                <label class="inline"><input type="checkbox" name="publish" value="true"
+                                             th:checked="${news['status'] == null or news['status'] == 'PUBLISHED'}"/>
+                    앱에 공개</label>
+                <div class="grid2" style="margin-top:14px">
+                    <label>예약 공개 시간 <span class="help">비우면 지금</span>
+                        <input type="datetime-local" name="publishedAt"/></label>
+                </div>
+                <p class="muted" th:if="${news['published_at'] != null}"
+                   th:text="'지금 공개 시간: ' + ${#temporals.format(news['published_at'], 'yyyy년 M월 d일 HH:mm')}"></p>
+            </div>
+        </section>
+
+        <div class="savebar">
+            <div class="result" id="result"></div>
+            <a th:href="@{/admin/news}" class="btn ghost">취소</a>
+            <button type="submit" th:text="${mode == 'create'} ? '저장하기' : '변경 저장'">저장</button>
+        </div>
     </form>
-    <div id="result"></div>
+</div>
 </div>
 </body>
 </html>

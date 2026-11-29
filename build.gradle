@@ -48,6 +48,10 @@ tasks.withType(JavaCompile) {
 
 
 dependencies {
+	// QR 플래카드 이미지 (어드민)
+	implementation 'com.google.zxing:core:3.5.3'
+	testImplementation 'com.google.zxing:javase:3.5.3'
+
 
 	//queryDSL
 	implementation 'com.querydsl:querydsl-jpa:5.0.0:jakarta'

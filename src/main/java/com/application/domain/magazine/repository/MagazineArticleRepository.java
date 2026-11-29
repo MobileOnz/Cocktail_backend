@@ -92,6 +92,13 @@ public interface MagazineArticleRepository extends JpaRepository<MagazineArticle
             "GROUP BY t.name ORDER BY count(*) DESC, t.name ASC", nativeQuery = true)
     List<String> findPublishedTagNames();
 
+    @Query(value = "SELECT t.name FROM magazine_article_tag mat " +
+            "JOIN tag t ON t.id = mat.tag_id " +
+            "JOIN magazine_article m ON m.id = mat.article_id " +
+            "WHERE m.status = 'PUBLISHED' AND m.published_at IS NOT NULL AND m.category = :category " +
+            "GROUP BY t.name ORDER BY count(*) DESC, t.name ASC", nativeQuery = true)
+    List<String> findPublishedTagNamesByCategory(@Param("category") String category);
+
     @Modifying
     @Query(value = "DELETE FROM magazine_article_tag WHERE article_id = :articleId", nativeQuery = true)
     void clearTags(@Param("articleId") Long articleId);
@@ -100,4 +107,31 @@ public interface MagazineArticleRepository extends JpaRepository<MagazineArticle
     @Query(value = "INSERT INTO magazine_article_tag(article_id, tag_id) VALUES (:articleId, :tagId) " +
             "ON CONFLICT DO NOTHING", nativeQuery = true)
     void addTag(@Param("articleId") Long articleId, @Param("tagId") Long tagId);
+
+    /**
+     * 이 바를 bar_card 블록으로 다룬 발행 글(#149). 바 상세의 '이 바가 나온 글'.
+     * content 는 JSONB 라 블록 단위 조회는 방언마다 다르다 — 바 수·글 수가 작으니 텍스트 매칭으로 충분하다.
+     * slugPattern 은 호출 측이 '%"<slug>"%' 로 감싼다.
+     */
+    @Query(value = "SELECT m.* FROM magazine_article m " +
+            "WHERE m.status = 'PUBLISHED' AND m.published_at IS NOT NULL " +
+            "AND CAST(m.content AS varchar) LIKE '%bar_card%' " +
+            "AND CAST(m.content AS varchar) LIKE :slugPattern " +
+            "ORDER BY m.published_at DESC, m.id DESC LIMIT 5", nativeQuery = true)
+    List<MagazineArticle> findPublishedMentioningBar(@Param("slugPattern") String slugPattern);
+
+    // ── 홈 피드: GUIDE 를 뺀 모든 발행분(#149). 가이드는 홈에서 별도 카드로 인터리브된다 ──
+
+    @Query("SELECT m FROM MagazineArticle m " +
+            "WHERE m.status = 'PUBLISHED' AND m.publishedAt IS NOT NULL AND m.category <> 'GUIDE' " +
+            "ORDER BY m.publishedAt DESC, m.id DESC")
+    List<MagazineArticle> findFirstPageExceptGuide(Pageable pageable);
+
+    @Query("SELECT m FROM MagazineArticle m " +
+            "WHERE m.status = 'PUBLISHED' AND m.publishedAt IS NOT NULL AND m.category <> 'GUIDE' " +
+            "AND (m.publishedAt < :cursorAt OR (m.publishedAt = :cursorAt AND m.id < :cursorId)) " +
+            "ORDER BY m.publishedAt DESC, m.id DESC")
+    List<MagazineArticle> findNextPageExceptGuide(@Param("cursorAt") LocalDateTime cursorAt,
+                                                  @Param("cursorId") Long cursorId,
+                                                  Pageable pageable);
 }

@@ -45,10 +45,13 @@ public class MagazineController {
                 HttpStatus.OK);
     }
 
-    @Operation(summary = "매거진 태그 목록", description = "발행분에 실제로 붙어 있는 해시태그를 많이 쓰인 순으로.")
+    @Operation(summary = "매거진 태그 목록",
+            description = "발행분에 실제로 붙어 있는 해시태그를 많이 쓰인 순으로. category 를 주면 그 카테고리 글의 태그만.")
     @GetMapping("/tags")
-    public ResponseEntity<ResponseDto<List<String>>> tags() {
-        return new ResponseEntity<>(ResponseDto.onSuccess("태그 조회 성공", magazineService.tags()), HttpStatus.OK);
+    public ResponseEntity<ResponseDto<List<String>>> tags(
+            @Parameter(description = "카테고리 코드(STORY·BAR_STORY·BAR_PICK·NEWS·GUIDE). 없거나 ALL 이면 전체")
+            @RequestParam(required = false) String category) {
+        return new ResponseEntity<>(ResponseDto.onSuccess("태그 조회 성공", magazineService.tags(category)), HttpStatus.OK);
     }
 
     @Operation(summary = "매거진 상세", description = "id 로 단건 조회. 블록 content 반환.")

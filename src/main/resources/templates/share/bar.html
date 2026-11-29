@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${bar.nameKo} + ' · ONZ'">바 · ONZ</title>
+    <meta name="description" th:content="${bar.tagline != null ? bar.tagline : bar.address}"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="ONZ"/>
+    <meta property="og:title" th:content="${bar.nameKo} + ' · ONZ'"/>
+    <meta property="og:description" th:content="${bar.tagline != null ? bar.tagline : bar.address}"/>
+    <meta property="og:image" th:if="${bar.heroImage != null}" th:content="${bar.heroImage}"/>
+    <meta property="og:url" th:content="${shareUrl}"/>
+    <meta name="theme-color" content="#0D0812"/>
+    <link rel="icon" href="data:,"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet"/>
+    <!--
+      사장님이 인스타 프로필·스토리에 거는 페이지. 인스타가 못 주는 것 — 지금 열었는지, 처음 가면 뭘 시키는지,
+      혼자 가도 되는지 — 을 한 화면에 답한다. 바 이름과 질문만 세리프(고운바탕)로, 나머지는 시스템 고딕.
+      앱과 같은 밤색 바탕 + 황동 한 색.
+    -->
+    <style>
+        :root { --ink:#0D0812; --surface:#181121; --line:#2A2036; --text:#F2EEF7; --dim:#B4A6C4; --faint:#8B7F9B; --brass:#E9B872; --on-brass:#1A0B2E; }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin:0; background:var(--ink); color:var(--text);
+               font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+               word-break: keep-all; line-height: 1.65; font-size: 16px; }
+        .serif { font-family: "Gowun Batang", "AppleMyungjo", serif; }
+        .wrap { max-width: 480px; margin: 0 auto; padding-bottom: 48px; }
+        .hero { width:100%; aspect-ratio: 4 / 5; object-fit: cover; display:block; background:var(--surface); }
+        .sheet { position: relative; margin-top: -28px; background: var(--ink); border-radius: 22px 22px 0 0; padding: 26px 22px 0; }
+        .kicker { color: var(--faint); font-size: 13px; margin: 0; }
+        h1 { font-size: 34px; line-height: 1.25; margin: 4px 0 0; font-weight: 700; letter-spacing: -0.01em; }
+        .en { color: var(--faint); font-size: 14px; margin: 2px 0 0; }
+        .open { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 15px; color: var(--dim); }
+        .open::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+        .open.is-open { color: var(--text); }
+        .open.is-open::before { background: var(--brass); box-shadow: 0 0 0 4px rgba(233,184,114,.18); }
+        .tagline { font-size: 19px; line-height: 1.55; margin: 18px 0 0; color: var(--text); }
+        .notice { margin: 20px 0 0; padding: 14px 16px; border-left: 3px solid var(--brass); background: var(--surface); border-radius: 0 12px 12px 0; font-size: 15px; }
+        .qa { margin: 30px 0 0; padding: 0; list-style: none; }
+        .qa li { padding: 16px 0; border-top: 1px solid var(--line); }
+        .qa li:last-child { border-bottom: 1px solid var(--line); }
+        .qa .q { font-size: 15px; color: var(--brass); margin: 0 0 4px; }
+        .qa .a { margin: 0; font-size: 16px; }
+        .story { margin: 28px 0 0; font-size: 16px; color: var(--dim); }
+        .where { margin: 26px 0 0; font-size: 15px; color: var(--dim); }
+        .where a { color: var(--text); text-underline-offset: 3px; }
+        .actions { margin: 32px 0 0; }
+        .btn { display:block; text-align:center; text-decoration:none; padding: 16px; border-radius: 14px; font-weight: 700; font-size: 16px; background: var(--brass); color: var(--on-brass); }
+        .btn:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+        .stores { margin: 14px 0 0; text-align: center; font-size: 14px; color: var(--faint); }
+        .stores a { color: var(--dim); }
+        .more { margin: 36px 0 0; padding: 20px; background: var(--surface); border-radius: 16px; }
+        .more p { margin: 0; }
+        .more .serif { font-size: 19px; line-height: 1.5; }
+        .more .sub { margin-top: 6px; color: var(--dim); font-size: 14px; }
+        .foot { color: var(--faint); font-size: 12px; text-align:center; margin-top: 32px; }
+    </style>
+</head>
+<body>
+<main class="wrap">
+    <img class="hero" th:if="${bar.heroImage != null}" th:src="${bar.heroImage}" th:alt="${bar.nameKo} + ' 사진'"/>
+    <section class="sheet">
+        <p class="kicker" th:text="${bar.area != null ? bar.area + '의 바' : '칵테일 바'}">논현의 바</p>
+        <h1 class="serif" th:text="${bar.nameKo}">바 이름</h1>
+        <p class="en" th:if="${bar.nameEn != null}" th:text="${bar.nameEn}">Bar</p>
+        <p class="open" th:if="${open.label != null}" th:classappend="${open.state.name() == 'OPEN'} ? 'is-open'" th:text="${open.label}">새벽 2시까지 열어요</p>
+
+        <p class="tagline serif" th:if="${bar.tagline != null}" th:text="${bar.tagline}">한 줄 소개</p>
+        <p class="notice" th:if="${bar.notice != null and !bar.notice.isBlank()}" th:text="${bar.notice}">공지</p>
+
+        <ul class="qa" th:if="${!firstVisit.isEmpty()}">
+            <li th:each="x : ${firstVisit}">
+                <p class="q serif" th:text="${x.q}">혼자 가도 되나요?</p>
+                <p class="a" th:text="${x.a}">네.</p>
+            </li>
+        </ul>
+
+        <p class="story" th:if="${bar.description != null}" th:text="${bar.description}">소개</p>
+
+        <p class="where">
+            <span th:text="${bar.address}">주소</span><br/>
+            <a th:href="'https://map.naver.com/p/search/' + ${#uris.escapePathSegment(bar.address)}" rel="noopener">네이버 지도에서 길 찾기</a>
+        </p>
+
+        <div class="actions">
+            <a class="btn" th:href="@{/b/{slug}/go(slug=${bar.slug},to='app')}" th:text="'온즈 앱에서 ' + ${bar.nameKo} + ' 보기'">온즈 앱에서 보기</a>
+            <p class="stores">앱이 없다면
+                <a th:href="@{/b/{slug}/go(slug=${bar.slug},to='ios')}">App Store</a>
+                또는
+                <a th:href="@{/b/{slug}/go(slug=${bar.slug},to='android')}">Google Play</a>
+            </p>
+        </div>
+
+        <div class="more" th:if="${neighbors > 0}">
+            <p class="serif" th:text="${bar.area} + '에 온즈가 소개하는 바가 ' + ${neighbors} + '곳 더 있어요'">논현에 3곳 더 있어요</p>
+            <p class="sub">오늘 기분으로 고르고, 걸어서 이어 갈 다음 바까지 찾을 수 있어요.</p>
+        </div>
+
+        <p class="foot">온즈 · 기분에 맞는 칵테일 바를 찾는 앱</p>
+    </section>
+</main>
+</body>
+</html>

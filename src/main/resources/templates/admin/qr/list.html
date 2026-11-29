@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/fragments/head :: head('QR 플래카드 · ONZ Admin')}"></head>
-<body>
+<head th:replace="~{admin/fragments/head :: head('QR 플래카드 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <div class="wrap">
-    <nav><a th:href="@{/admin/bars}">← 바 목록</a></nav>
+    <nav><a th:href="@{/admin/bars}">바 목록</a></nav>
     <h1><span th:text="${bar['name_ko']}">바</span> · QR 플래카드</h1>
 
     <!-- 부분 갱신 대상(htmx): 활성 플래카드 + 발급/회전 버튼. in-place 로 한 번만 렌더되고,
@@ -13,10 +15,10 @@
         <div class="card">
             <div th:if="${active != null}">
                 <p>현재 활성 버전 <span class="big" th:text="${active.key_version}">1</span></p>
-                <p class="muted">서명 페이로드 (앱 스캔 계약 <code>slug.keyVersion.HMAC</code>):</p>
-                <p><textarea readonly style="width:100%;min-height:60px" th:text="${payload}"></textarea></p>
+                <p><img th:src="${qrImage}" alt="매장 QR" style="width:180px;height:180px;image-rendering:pixelated"/></p>
+                <p class="muted">손님이 ONZ 앱으로 찍으면 방문 인증과 단톡방이 열려요. 휴대폰 기본 카메라로 찍으면 바 소개 페이지로 가요.</p>
                 <a th:href="@{/admin/bars/{id}/qr/placard(id=${bar['id']})}" target="_blank">
-                    <button type="button">🖨 인쇄용 플래카드 (PDF 저장)</button></a>
+                    <button type="button">인쇄용 플래카드 열기</button></a>
             </div>
             <p th:if="${active == null}" class="muted">아직 발급된 활성 플래카드가 없습니다.</p>
 
@@ -25,7 +27,7 @@
                   hx-target="#active-block" hx-swap="outerHTML"
                   hx-confirm="발급/회전 시 기존 인쇄물은 무효화됩니다. 진행할까요?">
                 <label>라벨 <input type="text" name="label" placeholder="테이블 A"/></label>
-                <button type="submit" th:text="${active != null} ? '🔄 회전(재발급)' : '+ 발급'">발급</button>
+                <button type="submit" th:text="${active != null} ? '다시 발급' : '발급하기'">발급</button>
             </form>
         </div>
     </div>
@@ -44,6 +46,7 @@
         <tr th:if="${#lists.isEmpty(placards)}"><td colspan="5" class="muted">발급 이력 없음</td></tr>
         </tbody>
     </table>
+</div>
 </div>
 </body>
 </html>

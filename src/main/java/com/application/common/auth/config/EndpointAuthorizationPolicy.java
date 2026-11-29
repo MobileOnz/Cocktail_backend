@@ -30,6 +30,7 @@ public final class EndpointAuthorizationPolicy {
             "^/favicon\\.ico$",
             "^/error$",
             "^/images/.*$",
+            "^/uploads/.*$",                            // 업로드 사진 (로컬·QA. 운영은 nginx)
             "^/\\.well-known/.*$",
             "^/$",
 
@@ -81,6 +82,14 @@ public final class EndpointAuthorizationPolicy {
             "^/api/v2/magazine/[0-9]+$",
             "^/api/v2/magazine/[0-9]+/read$",
 
+            // 앱 버전 확인 (실행 직후, 로그인 전 호출)
+            "^/api/v2/app/version$",
+
+            "^/b/[a-z0-9-]+$",                          // 바 공유 페이지 (웹 미리보기)
+            "^/b/[a-z0-9-]+/go$",                       // 공유 페이지 버튼(집계 후 앱·스토어로)
+            "^/v/[a-z0-9-]+$",                          // 매장 QR 을 앱 밖 카메라로 찍었을 때 → /b/ 로
+            "^/api/v2/drink-logs/cocktail-options$",    // 체크인 잔 고르기 목록
+
             // 온보딩 / 모니터링 (로그인 전 호출)
             "^/api/v2/monitoring/track$",
             "^/api/v2/monitoring/onboarding$",
@@ -116,7 +125,9 @@ public final class EndpointAuthorizationPolicy {
             // 바 조회 — 로그인 시 isVisited/가격 게이팅 반영(OPTIONAL 필수. PUBLIC이면 로그인 개인화 깨짐)
             "^/api/v2/bars$",
             "^/api/v2/bars/nearby$",
+            "^/api/v2/bars/moods$",                     // 무드·스타일 칩 (#149)
             "^/api/v2/bars/[a-z0-9-]+$",
+            "^/api/v2/bars/[a-z0-9-]+/drinks$",         // 여기서 마신 잔 — 토큰 있으면 mine 판정
             "^/api/v2/bars/[a-z0-9-]+/menu$"            // X-Onz-Bar-Session 유무로 가격 게이팅
     );
 

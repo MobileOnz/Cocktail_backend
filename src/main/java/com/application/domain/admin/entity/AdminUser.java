@@ -29,16 +29,29 @@ public class AdminUser {
     private String passwordHash;
 
     @Column(nullable = false, length = 30)
-    private String role;   // ADMIN | SUPER
+    private String role;   // ADMIN | SUPER | PARTNER
+
+    /** role=PARTNER 일 때 관리하는 바 (V28). */
+    @Column(name = "bar_id")
+    private Long barId;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Builder
-    public AdminUser(String username, String passwordHash, String role) {
+    public AdminUser(String username, String passwordHash, String role, Long barId) {
         this.username = username;
         this.passwordHash = passwordHash;
         this.role = role;
+        this.barId = barId;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public boolean isPartner() {
+        return "PARTNER".equalsIgnoreCase(role);
     }
 
     @PrePersist

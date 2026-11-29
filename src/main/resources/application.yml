@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
   datasource:
     url: ${POSTGRE_url}
     username: ${POSTGRE_USERNAME}
@@ -118,3 +122,32 @@ app:
   admin:
     username: ${ADMIN_USERNAME}
     password: ${ADMIN_PASSWORD}
+
+# --- 앱 업데이트 안내 / 강제 업데이트 (GET /api/v2/app/version) ---
+# 앱이 실행할 때 비교한다: 현재 < min 이면 강제 업데이트, < latest 이면 닫을 수 있는 안내.
+# 출시 절차: 스토어 승인 뒤 *_LATEST_VERSION 을 올린다. 옛 버전을 막아야 할 때만 *_MIN_VERSION 을 올린다.
+# 0.0.0 은 '안내 안 함'.
+onz:
+  # --- 사진 업로드 (어드민 바·글 사진, 앱 체크인 사진) ---
+  # dir 에 저장하고 public-base-url + 상대경로로 URL 을 만든다.
+  # 운영: dir=/var/onz/uploads (nginx 가 /uploads/** 로 직접 서빙), public-base-url=https://onz-cocktail.kr/uploads
+  # 로컬: API 가 /onz/uploads/** 로 직접 서빙한다(WebConfig).
+  upload:
+    dir: ${ONZ_UPLOAD_DIR:./uploads}
+    public-base-url: ${ONZ_UPLOAD_PUBLIC_BASE_URL:http://localhost:8080/onz/uploads}
+    max-bytes: ${ONZ_UPLOAD_MAX_BYTES:10485760}
+  # 바 공유 링크(/b/{slug})의 절대주소 앞부분
+  public-base-url: ${ONZ_PUBLIC_BASE_URL:https://onz-cocktail.kr/onz}
+  # --- 기능 스위치 (GET /api/v2/app/version 에 실려 나간다) ---
+  # 바 탭: false 면 앱이 '준비 중' 화면을 그린다. 바 데이터가 차면 true 로 바꾸고 재시작 — 앱 재심사 없음.
+  features:
+    bar-tab-enabled: ${ONZ_BAR_TAB_ENABLED:false}
+  app-version:
+    ios:
+      latest: ${ONZ_IOS_LATEST_VERSION:2.0.5}
+      min: ${ONZ_IOS_MIN_VERSION:0.0.0}
+      store-url: ${ONZ_IOS_STORE_URL:https://apps.apple.com/kr/app/onz/id6744957084}
+    android:
+      latest: ${ONZ_ANDROID_LATEST_VERSION:0.0.0}
+      min: ${ONZ_ANDROID_MIN_VERSION:0.0.0}
+      store-url: ${ONZ_ANDROID_STORE_URL:https://play.google.com/store/apps/details?id=com.cocktail_front}

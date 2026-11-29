@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8" />
-    <title>🍸 Cocktail Management</title>
+    <title>칵테일 · ONZ 운영</title>
     <link rel="icon" href="data:," /><!-- favicon 404 억제 (QA P3-2) -->
 
     <!-- ag-Grid -->
@@ -21,9 +21,14 @@
     <script th:src="@{/admin/js/common.js}"></script>
 
 
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" th:href="@{/admin/css/onz-admin.css}"/>
+    <script th:src="@{/admin/js/onz-admin.js}"></script>
 </head>
 
-<body>
+<body class="has-sidebar legacy">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
 <fieldset>
     <div class="page_top">
         <div class="conBtn">
@@ -97,6 +102,8 @@
         },
         pagination: true,
         paginationPageSize: 10,
+        paginationPageSizeSelector: [10, 20, 50],
+        theme: "legacy", // ag-theme-alpine CSS 파일을 쓴다 (v33+ 기본 Theming API 와 섞이면 #239)
         localeText: { noRowsToShow: "조회 결과가 없습니다." },
         rowData: [],
     };
@@ -130,9 +137,9 @@
             const page = 0;
             const size = 100;
             const name = document.getElementById("searchKr").value;
-            // CONTEXT_PATH(/onz) 를 빼먹으면 404 가 나고 catch 로 빠져 "조회 실패" 만 뜬다.
-            // 이 파일의 다른 호출들은 전부 CONTEXT_PATH 를 붙이고 있었다.
-            const res = await axios.get(CONTEXT_PATH + "/admin/search/cocktail", { params: { page, size, cocktailName: name } });
+            // axios.defaults.baseURL 이 이미 CONTEXT_PATH(/onz) 다(common.js). 여기서 또 붙이면 /onz/onz/... 로 가서
+            // 로그인 페이지로 튕기고 catch 로 빠져 "조회 실패" 만 뜬다. axios 경로는 "/admin/..." 그대로 쓴다.
+            const res = await axios.get("/admin/search/cocktail", { params: { page, size, cocktailName: name } });
             const rows = (res.data && res.data.code === 1 && Array.isArray(res.data.data)) ? res.data.data : [];
             // v31+ 방식
             if (window.gridApi && typeof window.gridApi.setGridOption === 'function') {
@@ -154,7 +161,7 @@
     async function deleteCocktail(id) {
         if (!confirm("정말 삭제하시겠습니까?")) return;
         try {
-            const res = await axios.get(`${CONTEXT_PATH}/admin/cocktails/delete?cocktailId=${id}`);
+            const res = await axios.get(`/admin/cocktails/delete?cocktailId=${id}`);
             if (res.data.code === 1) {
                 alert("삭제되었습니다.");
                 loadCocktails();
@@ -174,5 +181,6 @@
         loadCocktails();
     });
 </script>
+</div>
 </body>
 </html>

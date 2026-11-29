@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments/head :: head('마신 잔 · ONZ 운영')}"></head>
+<body class="has-sidebar">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
+<div class="wrap">
+    <div class="page-head">
+        <div>
+            <h1>마신 잔</h1>
+            <p>손님이 앱에 남긴 기록이에요. 신고가 3건 쌓이면 자동으로 숨겨지고, 여기서 다시 보이게 하거나 지울 수 있어요.</p>
+        </div>
+    </div>
+
+    <div class="grid4" style="margin-bottom:20px">
+        <div class="stat"><div class="muted">전체</div><div class="big" th:text="${counts.total}">0</div></div>
+        <div class="stat"><div class="muted">최근 7일</div><div class="big" th:text="${counts.week}">0</div></div>
+        <div class="stat"><div class="muted">신고된 기록</div><div class="big" th:text="${counts.reported}">0</div></div>
+        <div class="stat"><div class="muted">숨긴 기록</div><div class="big" th:text="${counts.hidden}">0</div></div>
+    </div>
+
+    <div class="segments" role="tablist">
+        <a th:href="@{/admin/drinks(filter='all')}" th:attr="aria-current=${filter == 'all'}">전체</a>
+        <a th:href="@{/admin/drinks(filter='reported')}" th:attr="aria-current=${filter == 'reported'}">신고된 것</a>
+        <a th:href="@{/admin/drinks(filter='hidden')}" th:attr="aria-current=${filter == 'hidden'}">숨긴 것</a>
+    </div>
+
+    <table>
+        <thead><tr><th style="width:84px">사진</th><th>잔</th><th>바</th><th>손님</th><th>메모</th><th class="num">신고</th><th>상태</th><th></th></tr></thead>
+        <tbody th:fragment="rows" id="drink-rows">
+        <tr th:each="d : ${drinks}">
+            <td><a th:if="${d.photo_url != null}" th:href="${d.photo_url}" target="_blank">
+                <img th:src="${d.photo_url}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block"/></a></td>
+            <td><b th:text="${d.drink_name}">잔</b>
+                <div class="muted">
+                    <span th:if="${d.rating != null}" th:text="'별 ' + ${d.rating} + '개'"></span>
+                    <span th:if="${d.verified}" class="pill brass" style="margin-left:4px">방문 인증</span>
+                </div>
+                <div class="muted" th:text="${#dates.format(d.created_at, 'M월 d일 HH:mm')}"></div></td>
+            <td th:text="${d.bar_name} ?: '집에서'">바</td>
+            <td th:text="${d.nickname}">손님</td>
+            <td style="max-width:220px" th:text="${d.memo}">메모</td>
+            <td class="num"><b th:text="${d.report_count}">0</b><div class="muted" th:text="${d.reasons}"></div></td>
+            <td>
+                <span class="pill ok" th:if="${d.status == 'VISIBLE'}">보이는 중</span>
+                <span class="pill warn" th:unless="${d.status == 'VISIBLE'}">숨김</span>
+            </td>
+            <td>
+                <button class="ghost small" th:if="${d.status == 'VISIBLE'}"
+                        th:attr="hx-post=@{/admin/drinks/{id}/hide(id=${d.id},filter=${filter})}"
+                        hx-target="#drink-rows" hx-swap="outerHTML">숨기기</button>
+                <button class="ghost small" th:if="${d.status != 'VISIBLE'}"
+                        th:attr="hx-post=@{/admin/drinks/{id}/show(id=${d.id},filter=${filter})}"
+                        hx-target="#drink-rows" hx-swap="outerHTML">다시 보이기</button>
+                <button class="danger small"
+                        th:attr="hx-delete=@{/admin/drinks/{id}(id=${d.id},filter=${filter})}"
+                        hx-target="#drink-rows" hx-swap="outerHTML"
+                        hx-confirm="이 기록을 지울까요? 되돌릴 수 없어요.">삭제</button>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(drinks)}" class="empty-row"><td colspan="8">
+            <span th:if="${filter == 'reported'}">신고된 기록이 없어요.</span>
+            <span th:if="${filter == 'hidden'}">숨긴 기록이 없어요.</span>
+            <span th:if="${filter == 'all'}">아직 손님이 남긴 기록이 없어요. 바 페이지의 "오늘 마신 잔 기록"에서 쌓여요.</span>
+        </td></tr>
+        </tbody>
+    </table>
+</div>
+</div>
+</body>
+</html>

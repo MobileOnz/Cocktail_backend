@@ -2,129 +2,45 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>관리자 대시보드</title>
+    <title>대시보드 · ONZ 운영</title>
     <link rel="icon" href="data:,"><!-- favicon 404 억제 (QA P3-2) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body {
-            font-family: 'Pretendard', sans-serif;
-            background-color: #f7f9fb;
-            margin: 0;
-            padding: 0;
-            color: #222;
-        }
-        header {
-            background-color: #4c7ef3;
-            color: white;
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        header h2 { margin: 0; font-size: 18px; }
-        header form button {
-            background: white;
-            border: none;
-            color: #4c7ef3;
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        header form button:hover { background: #e8ecfc; }
-        main { padding: 24px; }
-
-        h3 { margin: 0 0 12px 0; font-size: 16px; color: #333; }
-
-        .menu-bar {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 24px;
-        }
-        .menu-bar a {
-            padding: 8px 14px;
-            background: white;
-            border: 1px solid #cdd8fa;
-            color: #4c7ef3;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 14px;
-        }
-        .menu-bar a:hover { background: #e8ecfc; }
-
-        /* card grid */
-        .row {
-            display: grid;
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-        .row.cards-4 { grid-template-columns: repeat(4, 1fr); }
-        .row.cards-3 { grid-template-columns: repeat(3, 1fr); }
-        .row.split-2 { grid-template-columns: 1fr 1fr; }
-
-        .card {
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            padding: 18px 20px;
-        }
-        .stat-card .label { font-size: 13px; color: #666; margin-bottom: 6px; }
-        .stat-card .value { font-size: 28px; font-weight: 700; color: #222; }
-        .stat-card .sub { font-size: 12px; color: #999; margin-top: 4px; }
-
-        .stat-card.primary .value { color: #4c7ef3; }
-        .stat-card.warn .value { color: #d93025; }
-        .stat-card.info .value { color: #137333; }
-
-        .clickable { cursor: pointer; transition: transform 0.05s; text-decoration: none; color: inherit; display: block; }
-        .clickable:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.08); }
-
-        table { width: 100%; border-collapse: collapse; }
-        thead { background: #f0f3fc; }
-        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef1f6; font-size: 13px; }
-        th { font-weight: 600; color: #555; }
-        tbody tr:hover { background: #fafbff; }
-
-        .empty { text-align: center; padding: 24px; color: #999; font-size: 13px; }
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 11px;
-            font-weight: 600;
-            background: #e8ecfc;
-            color: #4c7ef3;
-        }
-        .badge.KAKAO   { background: #fef9c3; color: #a16207; }
-        .badge.NAVER   { background: #d1fae5; color: #047857; }
-        .badge.GOOGLE  { background: #fee2e2; color: #b91c1c; }
-        .badge.APPLE   { background: #e5e7eb; color: #1f2937; }
-        .badge.UNKNOWN { background: #f3f4f6; color: #6b7280; }
-
+        /* 대시보드 전용 배치. 색·글꼴·표는 onz-admin.css 토큰을 쓴다. */
+        body.legacy .main { padding: 0; }
+        .dash { max-width: 1180px; margin: 0 auto; padding: 32px 40px 80px; }
+        .dash .row { display: grid; gap: 12px; margin-bottom: 12px; }
+        .dash .cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .dash .cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .dash .split-2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+        .dash .card { margin: 0; }
+        .dash .stat-card .label { color: var(--muted); font-size: 12.5px; }
+        .dash .stat-card .value { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+        .dash .stat-card .sub { color: var(--faint); font-size: 12px; }
+        .dash .stat-card.warn .value { color: var(--brass-deep); }
+        .dash a.clickable { color: inherit; text-decoration: none; }
+        .dash a.clickable .card:hover { border-color: var(--line-strong); }
+        .dash table { margin-top: 0; border: 0; }
+        .dash .card > table th:first-child, .dash .card > table td:first-child { padding-left: 0; }
+        .dash .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EEEBF2; color: var(--muted); }
+        .dash .badge.KAKAO { background: #FBF1C9; color: #6B5300; }
+        .dash .badge.NAVER { background: #E2F4E7; color: #1F6B3A; }
+        .dash .badge.GOOGLE { background: #E8EEF9; color: #2B4C8C; }
         canvas { width: 100% !important; max-height: 280px; }
+        @media (max-width: 860px) {
+            .dash { padding: 20px 16px 80px; }
+            .dash .cards-4, .dash .cards-3, .dash .split-2 { grid-template-columns: 1fr; }
+        }
     </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" th:href="@{/admin/css/onz-admin.css}"/>
+    <script th:src="@{/admin/js/onz-admin.js}"></script>
 </head>
-<body>
-<header>
-    <h2>관리자 대시보드</h2>
-    <form th:action="@{/admin/logout}" method="post">
-        <button type="submit">로그아웃</button>
-    </form>
-</header>
-
-<main>
-    <!-- 관리 메뉴. @{...} 로 context-path(/onz) 자동 접두. QA P2-4: 바/뉴스/QR/신고/콘텐츠 링크 추가. -->
-    <div class="menu-bar">
-        <a th:href="@{/admin/cocktails}">🍸 칵테일 관리</a>
-        <a th:href="@{/admin/cocktail/tag}">🏷️ 태그 관리</a>
-        <a th:href="@{/admin/guides}">📚 가이드 관리</a>
-        <a th:href="@{/admin/news}">📰 뉴스 관리</a>
-        <a th:href="@{/admin/bars}">🍸 바 관리</a>
-        <a th:href="@{/admin/bars}">🔳 QR 발급</a>
-        <a th:href="@{/admin/reports}">🚩 신고 큐</a>
-        <a th:href="@{/admin/dashboard/content}">📊 콘텐츠 지표</a>
-        <a th:href="@{/admin/inquiries}">🗨️ 1:1 문의 관리</a>
-    </div>
+<body class="has-sidebar legacy">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+<div class="main">
+<main class="dash">
+    <div class="page-head"><div><h1>대시보드</h1><p>회원·활동·문의 현황이에요.</p></div></div>
 
     <!-- Row 1: 핵심 지표 카드 4개 -->
     <div class="row cards-4">
@@ -286,6 +202,8 @@
     // 가입/디바이스 라인 차트
     const trendCtx = document.getElementById('signupTrendChart');
     if (trendCtx) {
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        Chart.defaults.color = '#6F6680';
         new Chart(trendCtx, {
             type: 'line',
             data: {
@@ -294,16 +212,16 @@
                     {
                         label: '신규 가입',
                         data: dailySignupCounts,
-                        borderColor: '#4c7ef3',
-                        backgroundColor: 'rgba(76,126,243,0.15)',
+                        borderColor: '#8A5A12',
+                        backgroundColor: 'rgba(233,184,114,0.22)',
                         tension: 0.3,
                         fill: true
                     },
                     {
                         label: '활성 디바이스',
                         data: dailyDeviceCounts,
-                        borderColor: '#137333',
-                        backgroundColor: 'rgba(19,115,51,0.10)',
+                        borderColor: '#6F6680',
+                        backgroundColor: 'rgba(111,102,128,0.08)',
                         tension: 0.3,
                         fill: false
                     }
@@ -345,5 +263,6 @@
     }
     /*]]>*/
 </script>
+</div>
 </body>
 </html>
