@@ -45,7 +45,7 @@ class AdminStoryVideoTest {
     @Test
     void 본문_없이_영상만으로_발행할_수_있고_유튜브_썸네일이_대표_사진이_된다() {
         MagazineArticle a = create("", "https://youtu.be/dQw4w9WgXcQ?si=x");
-        assertThat(a.getVideoUrl()).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+        assertThat(VideoLinks.fromRefs(a.getRefs())).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
         assertThat(a.getThumbnail()).isEqualTo("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
         assertThat(a.getHeroImage()).isEqualTo(a.getThumbnail());
         assertThat(a.getStatus()).isEqualTo("PUBLISHED");
@@ -59,7 +59,7 @@ class AdminStoryVideoTest {
 
     @Test
     void 영상_링크를_비우면_영상_없는_글이다() {
-        assertThat(create("본문", "  ").getVideoUrl()).isNull();
+        assertThat(VideoLinks.fromRefs(create("본문", "  ").getRefs())).isNull();
     }
 
     @Test

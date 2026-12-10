@@ -180,7 +180,7 @@ public class MagazineService {
                 a.getPublishedAt(),
                 a.getViewCount(),
                 repository.findTagNames(a.getId()),
-                a.getVideoUrl());
+                VideoLinks.fromRefs(a.getRefs()));
     }
 
     /**
@@ -241,12 +241,13 @@ public class MagazineService {
     }
 
     private MagazineDetail toDetail(MagazineArticle a) {
+        String videoUrl = VideoLinks.fromRefs(a.getRefs());
         return new MagazineDetail(a.getId(), a.getSlug(), a.getTitle(), a.getTitleLines(),
                 a.getDek(), a.getCategory(), a.getSubcategory(), a.getHeroImage(), a.getCoverImage(),
                 a.getThumbnail(), a.getImageCaption(), a.getAuthorName(), a.getContent(),
-                refsWithVideoLink(a.getRefs(), a.getVideoUrl()),
+                refsWithVideoLink(a.getRefs(), videoUrl),
                 a.getReadingTimeMin(), a.getViewCount(), a.getPublishedAt(),
-                repository.findTagNames(a.getId()), a.getVideoUrl());
+                repository.findTagNames(a.getId()), videoUrl);
     }
 
     /**

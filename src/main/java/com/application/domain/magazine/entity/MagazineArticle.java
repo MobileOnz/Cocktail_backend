@@ -53,10 +53,6 @@ public class MagazineArticle {
     @Column(name = "image_caption")
     private String imageCaption;
 
-    /** 유튜브·인스타 영상 링크 (V31). VideoLinks 로 정리된 형태만 저장. NULL = 영상 없음. */
-    @Column(name = "video_url")
-    private String videoUrl;
-
     @Column(name = "author_name")
     private String authorName;
 

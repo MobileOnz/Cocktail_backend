@@ -75,7 +75,7 @@ public class AdminStoryService {
             row.put("author_name", a.getAuthorName());
             row.put("view_count", a.getViewCount());
             row.put("published_at", a.getPublishedAt());
-            row.put("has_video", a.getVideoUrl() != null);
+            row.put("has_video", VideoLinks.fromRefs(a.getRefs()) != null);
             rows.add(row);
         }
         return rows;
@@ -92,10 +92,11 @@ public class AdminStoryService {
         m.put("category", NewsCategory.codeOf(a.getSubcategory()));
         m.put("source", a.getAuthorName());
         // 대표 이미지가 영상 썸네일에서 온 것이면 본문에 되살리지 않는다 — 영상을 바꿔도 옛 썸네일이 남지 않게.
-        boolean heroFromVideo = a.getHeroImage() != null && a.getHeroImage().equals(videoThumbnail(a.getVideoUrl()));
+        String videoUrl = VideoLinks.fromRefs(a.getRefs());
+        boolean heroFromVideo = a.getHeroImage() != null && a.getHeroImage().equals(videoThumbnail(videoUrl));
         m.put("content", MarkdownBlocks.toMarkdown(a.getContent(), heroFromVideo ? null : a.getHeroImage(),
                 heroFromVideo ? null : a.getImageCaption()));
-        m.put("video_url", a.getVideoUrl());
+        m.put("video_url", videoUrl);
         m.put("published_at", a.getPublishedAt());
         m.put("kind", a.getCategory());
         m.put("subcategory", a.getSubcategory());
@@ -184,7 +185,7 @@ public class AdminStoryService {
         a.setAuthorName(blankToNull(authorName));
         a.setAuthorBio(blankToNull(authorBio));
         a.setContent(fillBarCards(r.contentJson()));
-        a.setVideoUrl(video != null ? video.url() : null);
+        a.setRefs(VideoLinks.toRefs(a.getRefs(), video));
         a.setHeroImage(hero);
         a.setCoverImage(hero);
         a.setThumbnail(hero);

@@ -1,5 +1,9 @@
 package com.application.domain.magazine.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -9,8 +13,15 @@ import java.util.regex.Pattern;
  * 편집자는 공유 버튼으로 복사한 링크를 아무 형태로나 붙여 넣는다(youtu.be/…?si=…, /shorts/, /reel/ …).
  * 저장 전에 한 가지 형태로 맞춰 두면 앱은 링크를 다시 해석할 필요가 없다.
  * 지원하지 않는 링크는 저장하지 않고 편집자에게 되묻는다 — 앱에서 빈 플레이어로 보이는 것보다 낫다.
+ *
+ * 저장 위치는 magazine_article.refs(JSONB)의 "video_url" 이다. 컬럼을 새로 파지 않는 이유:
+ * 운영(deploy)과 개발 브랜치의 Flyway 버전이 벌어져 있어, 높은 번호를 먼저 적용하면
+ * 나중에 사이 번호들이 막혀 기동이 실패한다.
  */
 public final class VideoLinks {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String KEY = "video_url";
 
     private static final Pattern YOUTUBE = Pattern.compile(
             "^https?://(?:www\\.|m\\.)?(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$");
@@ -49,5 +60,30 @@ public final class VideoLinks {
         }
 
         throw new IllegalArgumentException("영상 링크는 유튜브나 인스타그램 게시물 주소만 넣을 수 있어요");
+    }
+
+    /** refs 에 담긴 영상 링크. 없거나 깨진 JSON 이면 null. */
+    public static String fromRefs(String refsJson) {
+        if (refsJson == null || refsJson.isBlank()) return null;
+        try {
+            String url = MAPPER.readTree(refsJson).path(KEY).asText("");
+            return url.isBlank() ? null : url;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** refs 의 다른 값(출처·관련 글)은 그대로 두고 영상 링크만 넣거나(video) 뺀다(null). */
+    public static String toRefs(String refsJson, Video video) {
+        ObjectNode refs;
+        try {
+            JsonNode parsed = MAPPER.readTree(refsJson == null || refsJson.isBlank() ? "{}" : refsJson);
+            refs = parsed instanceof ObjectNode o ? o : MAPPER.createObjectNode();
+        } catch (Exception e) {
+            throw new IllegalStateException("refs 가 올바른 JSON 이 아닙니다", e);
+        }
+        if (video == null) refs.remove(KEY);
+        else refs.put(KEY, video.url());
+        return refs.toString();
     }
 }
