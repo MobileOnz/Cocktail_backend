@@ -27,5 +27,6 @@ public record MagazineDetail(
         Integer readingTimeMin,
         Integer viewCount,
         LocalDateTime publishedAt,
-        List<String> tags
+        List<String> tags,
+        String videoUrl        // 있으면 앱이 대표 이미지 자리에 영상을 재생한다 (#154)
 ) {}
