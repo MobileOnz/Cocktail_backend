@@ -3,7 +3,7 @@
 <body>
 <tbody th:fragment="rows" id="news-rows">
     <tr th:each="n : ${newsList}">
-        <td><a th:href="@{/admin/news/{id}/edit(id=${n.id})}"><b th:text="${n.title}">제목</b></a></td>
+        <td><a th:href="@{/admin/news/{id}/edit(id=${n.id})}"><b th:text="${n.title}">제목</b></a> <span class="pill" th:if="${n.has_video}">영상</span></td>
         <td><span th:text="${n.kind_label}">스토리</span><div class="muted" th:text="${n.subcategory}">소분류</div></td>
         <td th:text="${n.author_name}">글쓴이</td>
         <td>

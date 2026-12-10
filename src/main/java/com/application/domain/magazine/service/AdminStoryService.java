@@ -75,6 +75,7 @@ public class AdminStoryService {
             row.put("author_name", a.getAuthorName());
             row.put("view_count", a.getViewCount());
             row.put("published_at", a.getPublishedAt());
+            row.put("has_video", VideoLinks.fromRefs(a.getRefs()) != null);
             rows.add(row);
         }
         return rows;
@@ -90,7 +91,12 @@ public class AdminStoryService {
         m.put("summary", a.getDek());
         m.put("category", NewsCategory.codeOf(a.getSubcategory()));
         m.put("source", a.getAuthorName());
-        m.put("content", MarkdownBlocks.toMarkdown(a.getContent(), a.getHeroImage(), a.getImageCaption()));
+        // 대표 이미지가 영상 썸네일에서 온 것이면 본문에 되살리지 않는다 — 영상을 바꿔도 옛 썸네일이 남지 않게.
+        String videoUrl = VideoLinks.fromRefs(a.getRefs());
+        boolean heroFromVideo = a.getHeroImage() != null && a.getHeroImage().equals(videoThumbnail(videoUrl));
+        m.put("content", MarkdownBlocks.toMarkdown(a.getContent(), heroFromVideo ? null : a.getHeroImage(),
+                heroFromVideo ? null : a.getImageCaption()));
+        m.put("video_url", videoUrl);
         m.put("published_at", a.getPublishedAt());
         m.put("kind", a.getCategory());
         m.put("subcategory", a.getSubcategory());
@@ -127,25 +133,27 @@ public class AdminStoryService {
      */
     @Transactional
     public long createArticle(String kind, String subcategory, String title, String summary, String markdown,
-                              String authorName, String authorBio, LocalDateTime publishedAt, boolean publish) {
+                              String videoUrl, String authorName, String authorBio, LocalDateTime publishedAt,
+                              boolean publish) {
         requireKind(kind);
         MagazineArticle a = new MagazineArticle();
         a.setSlug(kind.toLowerCase().replace('_', '-') + "-" + UUID.randomUUID().toString().substring(0, 12));
         a.setCategory(kind);
         a.setRefs("{}");
         a.setCreatedAt(LocalDateTime.now());
-        applyArticle(a, subcategory, title, summary, markdown, authorName, authorBio, publishedAt, publish);
+        applyArticle(a, subcategory, title, summary, markdown, videoUrl, authorName, authorBio, publishedAt, publish);
         return repository.save(a).getId();
     }
 
     @Transactional
     public void updateArticle(long id, String kind, String subcategory, String title, String summary, String markdown,
-                              String authorName, String authorBio, LocalDateTime publishedAt, boolean publish) {
+                              String videoUrl, String authorName, String authorBio, LocalDateTime publishedAt,
+                              boolean publish) {
         requireKind(kind);
         MagazineArticle a = find(id);
         String before = a.getContent();
         a.setCategory(kind);
-        applyArticle(a, subcategory, title, summary, markdown, authorName, authorBio, publishedAt, publish);
+        applyArticle(a, subcategory, title, summary, markdown, videoUrl, authorName, authorBio, publishedAt, publish);
         a.setContent(keepSpecLinks(before, a.getContent()));
     }
 
@@ -163,9 +171,13 @@ public class AdminStoryService {
     }
 
     private void applyArticle(MagazineArticle a, String subcategory, String title, String summary, String markdown,
-                              String authorName, String authorBio, LocalDateTime publishedAt, boolean publish) {
+                              String videoUrl, String authorName, String authorBio, LocalDateTime publishedAt,
+                              boolean publish) {
         if (title == null || title.isBlank()) throw new IllegalArgumentException("제목을 입력해 주세요");
+        VideoLinks.Video video = VideoLinks.normalize(videoUrl);
         MarkdownBlocks.Result r = MarkdownBlocks.toBlocks(markdown);
+        // 본문에 사진이 없으면 유튜브 썸네일을 대표 사진으로 쓴다 — 목록 카드가 비지 않게.
+        String hero = r.heroImage() != null ? r.heroImage() : (video != null ? video.thumbnail() : null);
         a.setTitle(title.strip());
         a.setDek(blankToNull(summary));
         String label = blankToNull(subcategory);
@@ -173,10 +185,11 @@ public class AdminStoryService {
         a.setAuthorName(blankToNull(authorName));
         a.setAuthorBio(blankToNull(authorBio));
         a.setContent(fillBarCards(r.contentJson()));
-        a.setHeroImage(r.heroImage());
-        a.setCoverImage(r.heroImage());
-        a.setThumbnail(r.heroImage());
-        a.setImageCaption(r.heroCaption());
+        a.setRefs(VideoLinks.toRefs(a.getRefs(), video));
+        a.setHeroImage(hero);
+        a.setCoverImage(hero);
+        a.setThumbnail(hero);
+        a.setImageCaption(r.heroImage() != null ? r.heroCaption() : null);
         a.setWordCount(r.charCount());
         a.setReadingTimeMin(Math.max(1, Math.round(r.charCount() / 500f)));
         a.setPublishedAt(publishedAt);
@@ -202,6 +215,15 @@ public class AdminStoryService {
             return blocks.toString();
         } catch (Exception e) {
             return contentJson;
+        }
+    }
+
+    private static String videoThumbnail(String videoUrl) {
+        try {
+            VideoLinks.Video v = VideoLinks.normalize(videoUrl);
+            return v != null ? v.thumbnail() : null;
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
