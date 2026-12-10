@@ -3,6 +3,8 @@ package com.application.domain.magazine.service;
 import com.application.common.exception.custom.CustomApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.application.domain.magazine.dto.MagazineCard;
 import com.application.domain.magazine.dto.MagazineDetail;
 import com.application.domain.magazine.dto.MagazineFeedResponse;
@@ -150,7 +152,8 @@ public class MagazineService {
                 null,
                 a.getPublishedAt(),
                 a.getViewCount(),
-                repository.findTagNames(a.getId()));
+                repository.findTagNames(a.getId()),
+                VideoLinks.fromRefs(a.getRefs()));
     }
 
     /**
@@ -211,10 +214,35 @@ public class MagazineService {
     }
 
     private MagazineDetail toDetail(MagazineArticle a) {
+        String videoUrl = VideoLinks.fromRefs(a.getRefs());
         return new MagazineDetail(a.getId(), a.getSlug(), a.getTitle(), a.getTitleLines(),
                 a.getDek(), a.getCategory(), a.getSubcategory(), a.getHeroImage(), a.getCoverImage(),
-                a.getThumbnail(), a.getImageCaption(), a.getAuthorName(), a.getContent(), a.getRefs(),
+                a.getThumbnail(), a.getImageCaption(), a.getAuthorName(), a.getContent(),
+                refsWithVideoLink(a.getRefs(), videoUrl),
                 a.getReadingTimeMin(), a.getViewCount(), a.getPublishedAt(),
-                repository.findTagNames(a.getId()));
+                repository.findTagNames(a.getId()), videoUrl);
+    }
+
+    /**
+     * 영상 글이면 refs.sources 맨 앞에 "영상 보기" 링크를 끼운다(저장하지 않고 응답에서만).
+     * videoUrl 을 모르는 구 앱도 상세 아래 '출처'에서 링크를 눌러 유튜브·인스타로 넘어갈 수 있다.
+     */
+    static String refsWithVideoLink(String refsJson, String videoUrl) {
+        if (videoUrl == null || videoUrl.isBlank()) return refsJson;
+        try {
+            JsonNode parsed = MAPPER.readTree(refsJson == null || refsJson.isBlank() ? "{}" : refsJson);
+            ObjectNode refs = parsed instanceof ObjectNode o
+                    ? o : MAPPER.createObjectNode();
+            ArrayNode sources = MAPPER.createArrayNode();
+            sources.addObject()
+                    .put("title", videoUrl.contains("instagram.com") ? "인스타그램에서 영상 보기" : "유튜브에서 영상 보기")
+                    .put("url", videoUrl);
+            JsonNode old = refs.path("sources");
+            if (old.isArray()) old.forEach(sources::add);
+            refs.set("sources", sources);
+            return refs.toString();
+        } catch (Exception e) {
+            return refsJson;
+        }
     }
 }

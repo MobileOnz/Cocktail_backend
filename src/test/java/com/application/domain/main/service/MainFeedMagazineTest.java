@@ -45,7 +45,7 @@ class MainFeedMagazineTest {
                 “Tom Collins가 네 욕하고 있던데?”
 
                 ## 장난이 된 칵테일
-                """, "TREND", "ONZ 매거진", LocalDateTime.now().minusMinutes(1));
+                """, null, "TREND", "ONZ 매거진", LocalDateTime.now().minusMinutes(1));
 
         MainResponse main = mainFeedService.getMain(null, null, 20);
         FeedItem card = main.feed().stream()
@@ -65,13 +65,13 @@ class MainFeedMagazineTest {
     @Test
     @DisplayName("수정 화면은 마크다운으로 되돌려 보여주고, 저장하면 다시 블록이 된다")
     void editRoundTrip() {
-        long id = adminStoryService.create("제목", null, "첫 문단 **굵게**", "BEGINNER", null, LocalDateTime.now());
+        long id = adminStoryService.create("제목", null, "첫 문단 **굵게**", null, "BEGINNER", null, LocalDateTime.now());
 
         Map<String, Object> form = adminStoryService.get(id);
         assertThat(form.get("content")).isEqualTo("첫 문단 **굵게**\n");
         assertThat(form.get("category")).isEqualTo("BEGINNER");
 
-        adminStoryService.update(id, "제목2", null, form.get("content") + "\n## 소제목\n", "BEGINNER", null,
+        adminStoryService.update(id, "제목2", null, form.get("content") + "\n## 소제목\n", null, "BEGINNER", null,
                 LocalDateTime.now());
 
         assertThat(repository.findById(id)).hasValueSatisfying(a -> {

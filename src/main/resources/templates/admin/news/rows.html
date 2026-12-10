@@ -4,7 +4,7 @@
 <tbody th:fragment="rows" id="news-rows">
     <tr th:each="n : ${newsList}">
         <td th:text="${n.id}">1</td>
-        <td th:text="${n.title}">제목</td>
+        <td><span th:text="${n.title}">제목</span> <span class="muted" th:if="${n.has_video}">▶ 영상</span></td>
         <td th:text="${n.category}">TREND</td>
         <td th:text="${n.published_at}">2026-07-10</td>
         <td th:text="${n.view_count}">0</td>

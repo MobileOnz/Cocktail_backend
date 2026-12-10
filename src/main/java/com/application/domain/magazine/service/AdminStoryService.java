@@ -48,6 +48,7 @@ public class AdminStoryService {
             row.put("category", NewsCategory.codeOf(a.getSubcategory()));
             row.put("view_count", a.getViewCount());
             row.put("published_at", a.getPublishedAt());
+            row.put("has_video", VideoLinks.fromRefs(a.getRefs()) != null);
             rows.add(row);
         }
         return rows;
@@ -63,13 +64,19 @@ public class AdminStoryService {
         m.put("summary", a.getDek());
         m.put("category", NewsCategory.codeOf(a.getSubcategory()));
         m.put("source", a.getAuthorName());
-        m.put("content", MarkdownBlocks.toMarkdown(a.getContent(), a.getHeroImage(), a.getImageCaption()));
+        String videoUrl = VideoLinks.fromRefs(a.getRefs());
+        // 대표 사진이 영상 썸네일에서 온 것이면 본문에 되살리지 않는다 — 영상을 바꿔도 옛 썸네일이 남지 않게.
+        boolean heroFromVideo = a.getHeroImage() != null && videoUrl != null
+                && a.getHeroImage().equals(VideoLinks.normalize(videoUrl).thumbnail());
+        m.put("content", MarkdownBlocks.toMarkdown(a.getContent(),
+                heroFromVideo ? null : a.getHeroImage(), heroFromVideo ? null : a.getImageCaption()));
+        m.put("video_url", videoUrl);
         m.put("published_at", a.getPublishedAt());
         return m;
     }
 
     @Transactional
-    public long create(String title, String summary, String markdown, String category,
+    public long create(String title, String summary, String markdown, String videoUrl, String category,
                        String source, LocalDateTime publishedAt) {
         MagazineArticle a = new MagazineArticle();
         a.setSlug("story-" + UUID.randomUUID().toString().substring(0, 12));
@@ -77,16 +84,16 @@ public class AdminStoryService {
         a.setStatus("PUBLISHED");
         a.setRefs("{}");
         a.setCreatedAt(LocalDateTime.now());
-        apply(a, title, summary, markdown, category, source, publishedAt);
+        apply(a, title, summary, markdown, videoUrl, category, source, publishedAt);
         return repository.save(a).getId();
     }
 
     @Transactional
-    public void update(long id, String title, String summary, String markdown, String category,
+    public void update(long id, String title, String summary, String markdown, String videoUrl, String category,
                        String source, LocalDateTime publishedAt) {
         MagazineArticle a = find(id);
         String before = a.getContent();
-        apply(a, title, summary, markdown, category, source, publishedAt);
+        apply(a, title, summary, markdown, videoUrl, category, source, publishedAt);
         a.setContent(keepSpecLinks(before, a.getContent()));
     }
 
@@ -101,17 +108,21 @@ public class AdminStoryService {
                 .orElseThrow(() -> new NoSuchElementException("글이 없습니다: " + id));
     }
 
-    private static void apply(MagazineArticle a, String title, String summary, String markdown, String category,
-                              String source, LocalDateTime publishedAt) {
+    private static void apply(MagazineArticle a, String title, String summary, String markdown, String videoUrl,
+                              String category, String source, LocalDateTime publishedAt) {
+        VideoLinks.Video video = VideoLinks.normalize(videoUrl);
         MarkdownBlocks.Result r = MarkdownBlocks.toBlocks(markdown);
+        // 본문에 사진이 없으면 유튜브 썸네일을 대표 사진으로 쓴다 — 목록 카드가 비지 않게.
+        String hero = r.heroImage() != null ? r.heroImage() : (video != null ? video.thumbnail() : null);
         a.setTitle(title);
         a.setDek(blankToNull(summary));
         a.setSubcategory(NewsCategory.labelOf(category));
         a.setAuthorName(blankToNull(source));
         a.setContent(r.contentJson());
-        a.setHeroImage(r.heroImage());
-        a.setCoverImage(r.heroImage());
-        a.setThumbnail(r.heroImage());
+        a.setRefs(VideoLinks.toRefs(a.getRefs(), video));
+        a.setHeroImage(hero);
+        a.setCoverImage(hero);
+        a.setThumbnail(hero);
         a.setImageCaption(r.heroCaption());
         a.setWordCount(r.charCount());
         a.setReadingTimeMin(Math.max(1, Math.round(r.charCount() / 500f)));

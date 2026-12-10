@@ -22,15 +22,16 @@ public record FeedItem(
         String category,
         String categoryLabel,
         String imageUrl,
-        LocalDateTime publishedAt
+        LocalDateTime publishedAt,
+        String videoUrl
 ) {
     /** type 은 앱 호환을 위해 "news" 그대로. id 는 magazine_article.id — 앱이 /api/v2/magazine/{id} 로 연다. */
     public static FeedItem news(MagazineCard c) {
         return new FeedItem("news", c.id(), null, c.title(), c.summary(),
-                NewsCategory.codeOf(c.categoryLabel()), c.categoryLabel(), c.imageUrl(), c.publishedAt());
+                NewsCategory.codeOf(c.categoryLabel()), c.categoryLabel(), c.imageUrl(), c.publishedAt(), c.videoUrl());
     }
 
     public static FeedItem guide(Integer part, String title, String imageUrl) {
-        return new FeedItem("guide", null, part, title, null, null, null, imageUrl, null);
+        return new FeedItem("guide", null, part, title, null, null, null, imageUrl, null, null);
     }
 }
